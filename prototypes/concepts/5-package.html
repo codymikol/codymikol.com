@@ -1,0 +1,99 @@
+<title>Concept 5: Package</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Cody, published as a package. Registry-style page: name + tabs + readme left, install box and metadata right. Headliners are his dependents; the Archive is deprecated versions. */
+:root{
+  --bg:#F3F5FA; --card:#FFFFFF; --ink:#0F1A2C; --dim:#5D6B82; --line:#DCE1EC; --hi:#FFD23F; --dep:#B4472D;
+  --sans:"Bricolage Grotesque", system-ui, sans-serif; --mono:"DM Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1524;--card:#161F33;--ink:#E8ECF5;--dim:#98A3B8;--line:#2A3550;--hi:#E5B820;--dep:#F08A6C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1524;--card:#161F33;--ink:#E8ECF5;--dim:#98A3B8;--line:#2A3550;--hi:#E5B820;--dep:#F08A6C;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px}
+.wrap{max-width:1080px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px}
+h1{font-family:var(--mono);font-weight:500;font-size:clamp(30px,5vw,52px);margin:0;letter-spacing:-.02em;word-break:break-word}
+.meta{color:var(--dim);margin:8px 0 24px;font-size:14px}
+.meta b{color:var(--ink);font-weight:700}
+nav.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:24px;overflow-x:auto}
+nav.tabs a{padding:10px 14px;color:var(--dim);text-decoration:none;font-weight:700;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--hi)}
+nav.tabs a:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.md h2{font-size:26px;font-weight:800;margin:32px 0 8px;letter-spacing:-.01em}
+.md p,.md li{line-height:1.6;max-width:64ch}
+.md a{color:var(--ink);text-decoration-color:var(--hi);text-decoration-thickness:3px;text-underline-offset:3px}
+.md code{font-family:var(--mono);font-size:.88em;background:var(--card);border:1px solid var(--line);padding:1px 5px}
+.lead{font-size:24px;line-height:1.35;font-weight:400;text-wrap:balance;margin:0 0 8px}
+.list{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.list li{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;max-width:none}
+.list .n{font-family:var(--mono);font-weight:500;font-size:17px}
+.list .d{color:var(--dim);grid-column:1/2;font-size:15px}
+.list .s{font-family:var(--mono);font-size:13px;color:var(--dim);text-align:right;grid-row:1/3;grid-column:2;align-self:center}
+.deprecated{font-family:var(--mono);font-size:12px;color:var(--dep);border:1px solid currentColor;padding:0 6px;margin-left:8px}
+aside{display:grid;gap:20px;align-content:start}
+.install{background:var(--card);border:1px solid var(--line);padding:14px}
+.install h3,aside h3{font-size:13px;color:var(--dim);font-weight:400;margin:0 0 6px}
+.cmd{font-family:var(--mono);font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cmd button{font:inherit;font-size:12px;background:var(--hi);color:#0F1A2C;border:0;padding:4px 8px;cursor:pointer}
+.out{font-family:var(--mono);font-size:12px;color:var(--dim);margin-top:10px;white-space:pre-wrap;min-height:3.6em}
+.stat{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat small{display:block;font-size:13px;color:var(--dim);font-weight:400;letter-spacing:0}
+svg.spark{width:100%;height:44px;display:block}
+aside dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px}
+aside dt{color:var(--dim)}aside dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+aside a{color:var(--ink)}
+.crumb{font-family:var(--mono);font-size:14px;margin-bottom:12px}.crumb a{color:var(--dim)}
+@media (max-width:820px){.top{grid-template-columns:1fr}aside{order:-1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <main>
+      <div class="crumb" id="crumb" hidden></div>
+      <h1 id="name">cody-mikol</h1>
+      <p class="meta" id="meta"><b>2026.12.0</b> · Public · Software engineer · Published by Cody himself</p>
+      <nav class="tabs" id="tabs" aria-label="Sections">
+        <a href="#readme">Readme</a><a href="#dependents">Dependents (5)</a><a href="#versions">Versions</a><a href="#dependencies">Dependencies</a>
+      </nav>
+      <article class="md" id="view" tabindex="-1"></article>
+    </main>
+    <aside>
+      <div class="install"><h3>Install</h3><div class="cmd"><span id="cmd">npm i cody-mikol</span><button id="run">Run</button></div><div class="out" id="out" aria-live="polite"></div></div>
+      <div><h3>Weekly downloads, via dependents</h3><div class="stat">~557,000<small>almost all of them karma-webpack</small></div>
+      <svg class="spark" viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><polyline id="spark" fill="none" stroke="var(--ink)" stroke-width="2"/></svg></div>
+      <dl><dt>Repository</dt><dd><a href="https://github.com/codymikol">github.com/codymikol</a></dd><dt>Dependents</dt><dd>5 headliners</dd><dt>Deprecated</dt><dd>8 versions, none unpublished</dd><dt>License</dt><dd>Ask nicely</dd></dl>
+    </aside>
+  </div>
+</div>
+
+<script>
+const DEP=[
+ {k:"karma-webpack",d:"Use webpack with Karma.",s:"557k/wk",page:`<p class="lead">Runs webpack bundles inside Karma test runs.</p><p>Karma itself is deprecated, and a lot of CI still depends on this package, so the work is stewardship: keep it correct, keep it released, keep it boring. I'm the top contributor (40 commits), I led the v5 rewrite, and the repository was transferred from <code>webpack-contrib</code> to me.</p><h2>Numbers</h2><ul><li>~557,000 downloads a week; 25.9M in the last year</li><li>826 stars, 209 forks</li></ul><h2>Links</h2><p><a href="https://github.com/codymikol/karma-webpack">Source</a> · <a href="https://www.npmjs.com/package/karma-webpack">Package</a></p>`},
+ {k:"git-down",d:"GitUp, cross-platform, in Kotlin + Compose Desktop.",s:"pre-release",page:`<p class="lead">A cross-platform rewrite of GitUp.</p><p>Kotlin and Compose Desktop. 389 commits and 132 merged PRs, pushed almost daily. Next: the Map view.</p>`},
+ {k:"neotest-kotlin",d:"Kotest + Gradle adapter for neotest.",s:"v1.0.0",page:`<p class="lead">Run Kotest suites from Neovim.</p><p>v1.0.0 (July 2025), published on LuaRocks, listed in neotest's adapter table. Co-maintained.</p>`},
+ {k:"multiverse.nvim",d:"Project and session switcher for Neovim.",s:"346 commits",page:`<p class="lead">Universes for your Neovim sessions.</p><p>Demo recording to come.</p>`},
+ {k:"nix-setup",d:"Flakes and the action that deploys this site.",s:"flakes",page:`<p class="lead">kotlin-lsp-flake, a Neovim flake, and the deploy action.</p><p>Placeholder: this page should show how the site itself gets built.</p>`},
+];
+const VER=[["2026.12.0","current: git-down, karma-webpack, Neovim plugins",1],["2020.x","JustShipped",0,1],["2020.x","Orderly Menus",0,1],["2020.x","BURN.link",0,1],["2020.x","JSON.link",0,1],["2020.x","Mind Your Banners",0,1],["2020.x","My WiFi Sign",0,1],["2019.x","Badger",0,1],["2018.9.0","LINK, a 13 KB multiplayer shooter for JS13K",0,1]];
+const R={
+ readme:`<p class="lead">I build developer tools and keep old ones running.</p><p>I'm Cody Mikol, a software engineer. My most-installed work is <a href="#karma-webpack">karma-webpack</a>. My most-loved is <a href="#git-down">git-down</a>. I live in Neovim and configure everything with Nix.</p><h2>Usage</h2><p>Read the <a href="#dependents">dependents</a> for current work. Read the <a href="#versions">versions</a> for the old web projects: deprecated, never unpublished.</p><h2>Contact</h2><p><a href="https://github.com/codymikol">github.com/codymikol</a></p>`,
+ dependents:`<p>Packages that depend on <code>cody-mikol</code>.</p><ul class="list">${DEP.map(p=>`<li><a class="n" href="#${p.k}">${p.k}</a><span class="d">${p.d}</span><span class="s">${p.s}</span></li>`).join('')}</ul>`,
+ versions:`<ul class="list">${VER.map(([v,d,cur,dep])=>`<li><span class="n">${v}${dep?'<span class="deprecated">deprecated</span>':''}</span><span class="d">${d}</span><span class="s">${cur?'latest':''}</span></li>`).join('')}</ul><p style="color:var(--dim)">Years before 2026 are placeholders.</p>`,
+ dependencies:`<ul class="list">${[["kotlin","most days"],["neovim","every day"],["nix","everything else"],["typescript","the old stuff"],["coffee","^4.0.0"]].map(([n,s])=>`<li><span class="n">${n}</span><span class="d"></span><span class="s">${s}</span></li>`).join('')}</ul>`,
+};
+const view=document.getElementById('view'),tabs=document.getElementById('tabs'),crumb=document.getElementById('crumb');
+function route(){
+  const h=location.hash.slice(1)||'readme',dep=DEP.find(p=>p.k===h);
+  crumb.hidden=!dep;tabs.hidden=!!dep;
+  if(dep){crumb.innerHTML=`<a href="#dependents">cody-mikol</a> / dependents /`;document.getElementById('name').textContent=dep.k;document.getElementById('meta').innerHTML=`depends on <b>cody-mikol</b> · ${dep.s}`;view.innerHTML=dep.page}
+  else{document.getElementById('name').textContent='cody-mikol';document.getElementById('meta').innerHTML='<b>2026.12.0</b> · Public · Software engineer · Published by Cody himself';view.innerHTML=R[h]||R.readme;
+    tabs.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+}
+addEventListener('hashchange',()=>{route();view.focus({preventScroll:true})});route();
+// spark
+const pts=[52,55,54,57,56,53,58,55,57,56,54,59,57,55,56,58,57,56].map((v,i,a)=>`${i/(a.length-1)*300},${44-(v-48)*3.5}`).join(' ');document.getElementById('spark').setAttribute('points',pts);
+// install moment
+const lines=["resolving cody-mikol@2026.12.0","added 5 dependents (karma-webpack, git-down, neotest-kotlin, multiverse.nvim, nix-setup)","8 deprecated versions kept on purpose","found 0 vulnerabilities"];
+document.getElementById('run').onclick=()=>{const o=document.getElementById('out');o.textContent='';let i=0;const t=setInterval(()=>{o.textContent+=(i?'\n':'')+lines[i++];if(i>=lines.length)clearInterval(t)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:350)};
+</script>

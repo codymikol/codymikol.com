@@ -1,0 +1,147 @@
+<title>Concept: Ensemble</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Karla:wght@400;600&display=swap">
+<style>
+/* Layout: a concert poster that plays. Each Headliner is one part in a generative piece made live with Web Audio; you mute and solo parts. The Archive is a row of B-sides. The printed programme is the Fast path. */
+:root{
+  --hall:#2436C9; --hall2:#1A2899; --paper:#F6F3EC; --ink:#121845;
+  --brass:#FFC845; --rose:#FF8FB1; --mint:#7FE0C2; --lilac:#C9B6FF; --sky:#8FD3FF;
+  --display:"Syne", system-ui, sans-serif; --body:"Karla", system-ui, sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--hall);color:var(--paper);font-family:var(--body);font-size:16px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:12px;z-index:9;background:var(--brass);color:var(--ink);padding:8px 12px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(48px,10vw,140px);line-height:.86;margin:0;letter-spacing:-.04em}
+h1 span{display:block;font-size:.34em;letter-spacing:-.01em;font-weight:600;margin-top:.4em}
+.play{width:clamp(96px,14vw,150px);aspect-ratio:1;border-radius:50%;border:0;background:var(--brass);color:var(--ink);font-family:var(--display);font-weight:800;font-size:clamp(16px,2vw,22px);cursor:pointer;transition:transform .2s}
+.play:hover{transform:scale(1.04)}
+.intro{max-width:52ch;line-height:1.55;margin:20px 0 0;opacity:.9}
+canvas.wave{display:block;width:100%;height:70px;margin:20px 0 6px}
+.stage{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:8px}
+.part{display:grid;gap:10px;justify-items:center;text-align:center}
+.voice{width:100%;aspect-ratio:1;max-width:190px;border:0;background:none;cursor:pointer;position:relative;padding:0}
+.voice[aria-pressed=false] .shape{opacity:.22;filter:grayscale(1)}
+.shape{position:absolute;inset:8%;transition:opacity .3s;will-change:transform}
+.s-karma{border-radius:50%;background:var(--brass)}
+.s-gitdown{border-radius:50%;background:radial-gradient(circle,var(--rose) 18%,transparent 19%) 0 0/25% 25%}
+.s-neotest{background:radial-gradient(circle at 35% 50%,var(--mint) 0 34%,transparent 35%),radial-gradient(circle at 65% 50%,color-mix(in oklch,var(--mint) 55%,var(--paper)) 0 34%,transparent 35%)}
+.s-multi{border-radius:50%;background:repeating-radial-gradient(circle,var(--lilac) 0 4%,transparent 4% 9%)}
+.s-nix{inset:20%;background:var(--sky)}
+.part h2{font-family:var(--display);font-weight:600;font-size:clamp(15px,1.6vw,20px);margin:0}
+.part .role{font-size:14px;opacity:.75;margin:0;max-width:22ch}
+.part .notes{font:inherit;font-size:14px;background:none;border:1px solid color-mix(in oklch,var(--paper) 40%,transparent);color:var(--paper);padding:4px 10px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.bsides{margin-top:56px;border-top:2px solid color-mix(in oklch,var(--paper) 25%,transparent);padding-top:20px}
+.bsides h2,.programme h2{font-family:var(--display);font-weight:800;font-size:32px;margin:0 0 6px}
+.bsides p{opacity:.8;margin:0 0 16px}
+.records{display:flex;flex-wrap:wrap;gap:12px}
+.rec{font:inherit;display:flex;align-items:center;gap:10px;background:var(--hall2);color:var(--paper);border:0;padding:8px 14px 8px 8px;cursor:pointer;border-radius:999px}
+.rec i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,var(--paper) 0 14%,#0D1236 15% 100%);display:block}
+.rec.dead{opacity:.6}
+.rec.spin i{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+[popover]{border:0;padding:28px;max-width:min(560px,calc(100vw - 32px));background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55}
+[popover]::backdrop{background:color-mix(in oklch,var(--hall2) 70%,transparent)}
+[popover] h3{font-family:var(--display);font-weight:800;font-size:36px;margin:0 0 4px;letter-spacing:-.02em;line-height:1}
+[popover] .part-of{margin:0 0 14px;font-style:italic}
+[popover] dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+[popover] dt{font-family:var(--display);font-weight:800;font-size:30px;line-height:1}
+[popover] dd{margin:0;font-size:14px}
+[popover] .row{display:flex;gap:10px;flex-wrap:wrap}
+[popover] button{font:inherit;font-weight:600;border:0;padding:8px 14px;cursor:pointer;background:var(--ink);color:var(--paper)}
+[popover] a{color:var(--ink)}
+.programme{background:var(--paper);color:var(--ink);margin-top:56px}
+.programme .in{max-width:68ch;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));line-height:1.6}
+.programme h3{font-family:var(--display);font-size:22px;margin:28px 0 2px}
+.programme a{color:var(--ink)}
+@media (max-width:760px){.top{grid-template-columns:1fr}.stage{grid-template-columns:repeat(2,minmax(0,1fr))}.part:first-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.shape{transition:none}.rec.spin i{animation:none}}
+</style>
+
+<a class="skip" href="#programme">Skip to the programme</a>
+<div class="wrap">
+  <div class="top">
+    <h1>Cody Mikol<span>in five parts, for open source and Web Audio</span></h1>
+    <button class="play" id="play" aria-pressed="false">Play</button>
+  </div>
+  <p class="intro">I'm a software engineer. Each shape below is something I built or keep running, written as a part in one piece of music. Press play, then switch parts on and off to hear what each one adds.</p>
+  <canvas class="wave" id="wave" aria-hidden="true"></canvas>
+  <div class="stage" id="stage"></div>
+  <section class="bsides"><h2>B-sides</h2><p>The 2020 web projects. The ones still running play clean; the retired ones sound worn.</p><div class="records" id="records"></div></section>
+</div>
+<section class="programme" id="programme"><div class="in" id="prog"></div></section>
+<div id="pops"></div>
+
+<script>
+const PARTS=[
+ {k:"karma",cls:"s-karma",name:"karma-webpack",role:"the bass line everything stands on",part:"Bass. Steady, low, always there.",
+  body:"Runs webpack bundles inside Karma test runs. Karma itself is deprecated, but a lot of CI still depends on this, so I keep it steady. I led the v5 rewrite and the repository was transferred from webpack-contrib to me.",
+  facts:[["~557k","downloads a week"],["25.9M","in the last year"],["826","stars"],["40","commits, top contributor"]],link:"https://github.com/codymikol/karma-webpack"},
+ {k:"gitdown",cls:"s-gitdown",name:"git-down",role:"the fast arpeggio, played every day",part:"Arpeggio. Quick, bright, never stops.",
+  body:"A cross-platform rewrite of GitUp in Kotlin and Compose Desktop. Pre-release, and I push to it almost daily. The Map view is next.",facts:[["389","commits"],["132","merged PRs"]]},
+ {k:"neotest",cls:"s-neotest",name:"neotest-kotlin",role:"a duet, call and answer",part:"Duet. One voice writes, the other answers.",
+  body:"A Kotest and Gradle adapter for neotest. v1.0.0 in July 2025, on LuaRocks, listed in neotest's adapter table. Co-maintained.",facts:[["1.0.0","July 2025"],["2","maintainers"]]},
+ {k:"multi",cls:"s-multi",name:"multiverse.nvim",role:"chords that branch differently every bar",part:"Pads. Each bar picks a different universe of voicings.",
+  body:"A Neovim project and session switcher built around Universes.",facts:[["346","commits"]]},
+ {k:"nix",cls:"s-nix",name:"Nix setup",role:"the click track, identical every time",part:"Click. Reproducible: it never drifts.",
+  body:"kotlin-lsp-flake, a Neovim flake, and the GitHub Action that deploys this site.",facts:[]},
+];
+const ARCH=[["Badger",0],["My WiFi Sign",1],["JSON.link",1],["Mind Your Banners",0],["BURN.link",1],["Orderly Menus",0],["JustShipped",1],["LINK, JS13K 2018",0]];
+// --- stage + popovers (Popover API)
+document.getElementById('stage').innerHTML=PARTS.map(p=>`<div class="part"><button class="voice" aria-pressed="true" data-k="${p.k}" aria-label="${p.name}: part on. Press to mute."><span class="shape ${p.cls}" id="sh-${p.k}"></span></button><h2>${p.name}</h2><p class="role">${p.role}</p><button class="notes" popovertarget="pop-${p.k}">Programme notes</button></div>`).join('');
+document.getElementById('pops').innerHTML=PARTS.map(p=>`<div popover id="pop-${p.k}"><h3>${p.name}</h3><p class="part-of">${p.part}</p><p>${p.body}</p>${p.facts.length?`<dl>${p.facts.map(([v,l])=>`<div><dt>${v}</dt><dd>${l}</dd></div>`).join('')}</dl>`:''}<div class="row"><button data-solo="${p.k}">Solo this part</button><button popovertarget="pop-${p.k}" popovertargetaction="hide">Close</button>${p.link?`<a href="${p.link}" style="align-self:center">Source</a>`:''}</div></div>`).join('');
+document.getElementById('prog').innerHTML=`<h2>Programme</h2><p>Cody Mikol, software engineer. The same five parts, in words.</p>`+PARTS.map(p=>`<h3>${p.name}</h3><p>${p.body}${p.facts.length?' '+p.facts.map(([v,l])=>`${v} ${l}`).join('; ')+'.':''}</p>${p.link?`<p><a href="${p.link}">Source</a></p>`:''}`).join('')+`<h3>B-sides</h3><p>${ARCH.map(([n,a])=>`${n} (${a?'still running':'retired'})`).join(', ')}.</p><p><a href="https://github.com/codymikol">github.com/codymikol</a></p>`;
+document.getElementById('records').innerHTML=ARCH.map(([n,a],i)=>`<button class="rec ${a?'':'dead'}" data-i="${i}"><i></i>${n}</button>`).join('');
+// --- audio
+let ac,master,an,gains={},on={karma:1,gitdown:1,neotest:1,multi:1,nix:1},hits={},playing=false,timer,next=0,step=0;
+const BPM=94,S=60/BPM/4,mtof=m=>440*2**((m-69)/12);
+const CH=[[62,65,69],[65,69,72],[60,64,67],[67,71,74]],ROOT=[38,41,36,43];
+const MEL=[[74,72,69,72],[77,76,72,69],[72,71,67,64],[74,71,67,71]];
+let noiseBuf;
+function init(){ac=new (window.AudioContext||window.webkitAudioContext)();const comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.8;
+  const verb=ac.createConvolver(),len=ac.sampleRate*2.6,b=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}verb.buffer=b;
+  const wet=ac.createGain();wet.gain.value=.32;an=ac.createAnalyser();an.fftSize=1024;
+  master.connect(comp);master.connect(verb);verb.connect(wet);wet.connect(comp);comp.connect(an);an.connect(ac.destination);
+  PARTS.forEach(p=>{gains[p.k]=ac.createGain();gains[p.k].gain.value=on[p.k]?1:0;gains[p.k].connect(master);hits[p.k]=[]});
+  noiseBuf=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  hits.arch=[];gains.arch=ac.createGain();gains.arch.connect(master)}
+function tone(k,m,t,dur,type,vol,cut,att=.008,detune=0){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type=type;o.frequency.value=mtof(m);o.detune.value=detune;f.type='lowpass';f.frequency.value=cut;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(f).connect(g).connect(gains[k]);o.start(t);o.stop(t+dur+.05);hits[k].push(t)}
+function click(t,vol){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=6000;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);s.connect(f).connect(g).connect(gains.nix);s.start(t);s.stop(t+.06);hits.nix.push(t)}
+function schedule(){while(next<ac.currentTime+.12){const bar=Math.floor(step/16)%4,s=step%16,t=next,ch=CH[bar];
+  if([0,7,10].includes(s))tone('karma',ROOT[bar],t,.55,'triangle',.55,700);
+  if(s===14)tone('karma',ROOT[bar]+7,t,.3,'triangle',.4,700);
+  tone('gitdown',ch[s%3]+12*(1+(Math.floor(s/3)%2)),t,.13,'square',.05,2400);
+  if(s%4===0)tone('neotest',MEL[bar][s/4],t,.4,'sine',.16,3000);
+  if(s%4===2)tone('neotest',MEL[bar][(s-2)/4]-12+7,t,.4,'sine',.11,3000);
+  if(s===0)ch.forEach(m=>tone('multi',m+(Math.random()<.5?0:12)+(Math.random()<.25?2:0),t,S*16*1.1,'sawtooth',.035,900,.5));
+  if(s%4===0)click(t,s===0?.32:.16);
+  next+=S;step++}}
+function start(){if(!ac)init();ac.resume();next=ac.currentTime+.06;step=0;timer=setInterval(schedule,25);playing=true}
+function stop(){clearInterval(timer);playing=false}
+const pb=document.getElementById('play');
+pb.onclick=()=>{playing?stop():start();pb.setAttribute('aria-pressed',playing);pb.textContent=playing?'Pause':'Play'};
+function setOn(k,v){on[k]=v;const b=document.querySelector(`.voice[data-k="${k}"]`);b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',`${PARTS.find(p=>p.k===k).name}: part ${v?'on. Press to mute.':'muted. Press to unmute.'}`);if(gains[k])gains[k].gain.setTargetAtTime(v?1:0,ac.currentTime,.05)}
+document.addEventListener('click',e=>{const v=e.target.closest('.voice');if(v)setOn(v.dataset.k,!on[v.dataset.k]);
+  const so=e.target.closest('[data-solo]');if(so){PARTS.forEach(p=>setOn(p.k,p.k===so.dataset.solo));if(!playing)pb.click();so.closest('[popover]').hidePopover()}
+  const r=e.target.closest('.rec');if(r){if(!ac)init();ac.resume();const [n,alive]=ARCH[+r.dataset.i];let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%997;
+    const t=ac.currentTime+.05,sc=[62,64,65,67,69,72,74];r.classList.add('spin');setTimeout(()=>r.classList.remove('spin'),1300);
+    for(let i=0;i<5;i++){const m=sc[(h>>i)%7]+12;const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='triangle';o.frequency.value=mtof(m);o.detune.value=alive?0:(Math.random()*60-30);f.type='lowpass';f.frequency.value=alive?4000:700;
+      const tt=t+i*.2;g.gain.setValueAtTime(.0001,tt);g.gain.exponentialRampToValueAtTime(.2,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.35);o.connect(f).connect(g).connect(gains.arch);o.start(tt);o.stop(tt+.4)}}
+});
+// --- visuals: shapes pulse on their own notes; the waveform is the master output
+const shapes=Object.fromEntries(PARTS.map(p=>[p.k,document.getElementById('sh-'+p.k)]));
+const wv=document.getElementById('wave'),wg=wv.getContext('2d');const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function frame(t){
+  const r=wv.getBoundingClientRect(),d=devicePixelRatio||1;if(wv.width!==Math.round(r.width*d)){wv.width=r.width*d;wv.height=r.height*d}
+  wg.setTransform(d,0,0,d,0,0);wg.clearRect(0,0,r.width,r.height);wg.strokeStyle=getComputedStyle(document.body).color;wg.lineWidth=2;wg.beginPath();
+  if(an&&playing){const buf=new Uint8Array(an.fftSize);an.getByteTimeDomainData(buf);for(let i=0;i<buf.length;i++){const x=i/(buf.length-1)*r.width,y=r.height/2+(buf[i]-128)/128*r.height*.9;i?wg.lineTo(x,y):wg.moveTo(x,y)}}
+  else{for(let x=0;x<=r.width;x+=4){const y=r.height/2+Math.sin(x/40+t/900)*(reduce?0:3);x?wg.lineTo(x,y):wg.moveTo(x,y)}}
+  wg.stroke();
+  for(const p of PARTS){let e=0;if(ac&&playing){const now=ac.currentTime;const h=hits[p.k];while(h.length>1&&h[1]<=now)h.shift();if(h.length&&h[0]<=now)e=Math.exp(-(now-h[0])*7)}
+    const breathe=reduce?0:Math.sin(t/1400+p.k.length)*.015;
+    shapes[p.k].style.transform=`scale(${1+breathe+e*(p.k==='karma'?.12:.08)}) rotate(${p.k==='multi'&&!reduce?t/80:0}deg)`}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>

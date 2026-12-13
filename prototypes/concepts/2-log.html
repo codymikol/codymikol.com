@@ -1,0 +1,115 @@
+<title>Concept 2: Log</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Fragment+Mono&display=swap">
+<style>
+/* Layout: career as a commit graph. Graph + messages left, `git show` detail right. Each Headliner is a branch lane. */
+:root{
+  --paper:#FFFFFF; --ink:#14213D; --dim:#6B7385; --rule:#E3E6EC;
+  --l0:#14213D; --l1:#E36414; --l2:#0F8B8D; --l3:#7B2CBF; --l4:#A7A13A; --l5:#C9184A;
+  --sans:"Schibsted Grotesk", system-ui, sans-serif; --mono:"Fragment Mono", ui-monospace, monospace;
+  color-scheme:light;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 24px;margin-bottom:28px}
+h1{font-size:clamp(34px,6vw,64px);font-weight:800;letter-spacing:-.03em;margin:0;line-height:1}
+.ref{font-family:var(--mono);font-size:13px;color:var(--dim)}
+.ref b{color:var(--l1);font-weight:400}
+.toggle{margin-left:auto;font:inherit;font-family:var(--mono);font-size:13px;background:none;border:1.5px solid var(--ink);padding:6px 12px;cursor:pointer;color:var(--ink)}
+.toggle:focus-visible,.row:focus-visible{outline:3px solid var(--l1);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.graph{position:relative}
+svg{position:absolute;left:0;top:0;pointer-events:none}
+.row{display:grid;grid-template-columns:var(--gw) 74px minmax(0,1fr);align-items:center;height:48px;width:100%;background:none;border:0;border-bottom:1px solid var(--rule);font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}
+.row:hover,.row.on{background:#F3F5F9}
+.row .h{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.row .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-family:var(--mono);font-size:11px;border:1.5px solid currentColor;padding:0 5px;margin-right:6px}
+.show{position:sticky;top:max(16px,env(safe-area-inset-top,0px));border-left:4px solid var(--c,var(--ink));padding:4px 0 4px 24px}
+.show pre{font-family:var(--mono);font-size:12px;color:var(--dim);margin:0 0 16px;white-space:pre-wrap}
+.show h2{font-size:28px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+.show p{line-height:1.55;max-width:60ch;margin:0 0 16px}
+.show a{color:var(--ink)}
+.diff{font-family:var(--mono);font-size:13px;display:grid;gap:6px;margin:20px 0}
+.diff div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:10px;background:var(--c)}
+.oneline{font-family:var(--mono);font-size:14px;line-height:1.9}
+.oneline h2{font-family:var(--sans);font-size:18px;margin:28px 0 4px}
+.oneline p{font-family:var(--sans);font-size:15px;margin:0 0 6px;max-width:65ch;line-height:1.5}
+.oneline a{color:var(--ink)}
+footer{margin-top:24px;font-size:12px;color:var(--dim)}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.show{position:static;border-left-width:0;border-top:4px solid var(--c);padding:16px 0 0}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Cody Mikol</h1>
+  <span class="ref">HEAD → <b>git-down</b>, software engineer</span>
+  <button class="toggle" id="toggle" aria-pressed="false">git log --oneline (plain view)</button>
+</header>
+<div class="grid" id="fancy">
+  <div class="graph" id="graph" role="list" aria-label="Career history, newest first"></div>
+  <section class="show" id="show" aria-live="polite"></section>
+</div>
+<div class="oneline" id="plain" hidden></div>
+<footer>Prototype. Dates before 2024 are placeholders until the timeline is confirmed.</footer>
+</div>
+
+<script>
+const LANES=[["main","--l0"],["karma-webpack","--l1"],["git-down","--l2"],["nvim","--l3"],["nix","--l4"],["archive","--l5"]];
+// newest first. lane index, hash, date, message, tag?, detail
+const C=[
+ {l:2,h:"a41f9e2",d:"2026-12",m:"Map view: drag commits to rewrite history",tag:"HEAD",k:"git-down"},
+ {l:4,h:"7c0d113",d:"2026",m:"Deploy this site with a Nix-built GitHub Action",k:"nix"},
+ {l:3,h:"e2b9c41",d:"2025-07",m:"neotest-kotlin v1.0.0",tag:"v1.0.0",k:"neotest"},
+ {l:2,h:"19ad7e0",d:"2025",m:"Start git-down: GitUp, cross-platform, in Kotlin",k:"git-down"},
+ {l:1,h:"5f3e8aa",d:"2025",m:"karma-webpack: ~557k downloads a week",k:"karma"},
+ {l:3,h:"c88a2f5",d:"2024-04",m:"multiverse.nvim: Universes for Neovim sessions",k:"multiverse"},
+ {l:1,h:"0b7d6c1",d:"2021",m:"karma-webpack v5 rewrite lands",tag:"v5.0.0",k:"karma"},
+ {l:0,h:"3a9e100",d:"2020",m:"Merge archive: seven web projects, retired",k:"archive"},
+ {l:5,h:"f00b1e5",d:"2020",m:"JustShipped, Orderly Menus, BURN.link, JSON.link…",k:"archive"},
+ {l:5,h:"badc0de",d:"2018",m:"LINK: multiplayer shooter in 13 KB for JS13K",k:"link"},
+ {l:0,h:"0000001",d:"20xx",m:"Initial commit",k:"root"},
+];
+const D={
+ "git-down":{t:"git-down",c:"--l2",p:"A cross-platform rewrite of GitUp in Kotlin and Compose Desktop. Pre-release, worked on almost every day.",diff:[["commits",389,400],["merged PRs",132,400]],link:"https://github.com/codymikol/git-down"},
+ "karma":{t:"karma-webpack",c:"--l1",p:"Runs webpack bundles inside Karma test runs. I'm the top contributor, led the v5 rewrite, and the repo moved from webpack-contrib to my account. Karma is deprecated; plenty of CI still depends on this.",diff:[["downloads / week","557k",557],["stars",826,826],["forks",209,826],["my commits",40,826]],link:"https://github.com/codymikol/karma-webpack"},
+ "neotest":{t:"neotest-kotlin",c:"--l3",p:"Kotest + Gradle adapter for neotest. On LuaRocks and in neotest's official adapter list. Co-maintained.",diff:[["version","1.0.0",100]],link:"https://github.com/codymikol/neotest-kotlin"},
+ "multiverse":{t:"multiverse.nvim",c:"--l3",p:"Neovim project and session switcher built around Universes.",diff:[["commits",346,400]],link:"https://github.com/codymikol/multiverse.nvim"},
+ "nix":{t:"Nix setup",c:"--l4",p:"kotlin-lsp-flake, a Neovim flake, and the action that builds and deploys this site. Placeholder: the story needs telling.",diff:[]},
+ "archive":{t:"Archive",c:"--l5",p:"Badger, My WiFi Sign, JSON.link, Mind Your Banners, BURN.link, Orderly Menus, JustShipped. Some still run; none are finished.",diff:[["still running",3,8],["retired",5,8]]},
+ "link":{t:"LINK",c:"--l5",p:"A multiplayer shooter in 13 kilobytes, for JS13K 2018. Its server is gone; the code is still on GitHub.",diff:[]},
+ "root":{t:"Hello",c:"--l0",p:"I'm Cody. I build developer tools and keep old ones alive. Pick any commit to read about it.",diff:[]},
+};
+const ROW=48,LW=22,graph=document.getElementById('graph');
+graph.style.setProperty('--gw',(LANES.length*LW+12)+'px');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+graph.innerHTML=C.map((c,i)=>`<button class="row" role="listitem" data-i="${i}"><span></span><span class="h">${c.h}</span><span class="m">${c.tag?`<span class="tag" style="color:var(${LANES[c.l][1]})">${c.tag}</span>`:''}${c.m}</span></button>`).join('');
+// draw lanes
+const x=l=>8+l*LW+LW/2, y=i=>i*ROW+ROW/2;
+let s=`<svg width="${LANES.length*LW+12}" height="${C.length*ROW}" aria-hidden="true">`;
+LANES.forEach(([n,v],l)=>{const idx=C.map((c,i)=>c.l===l?i:-1).filter(i=>i>=0);if(!idx.length)return;
+  const top=Math.min(...idx),bot=Math.max(...idx),col=css(v);
+  if(l===0){s+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(0)}" y2="${y(C.length-1)}" stroke="${col}" stroke-width="3"/>`;return}
+  const fork=Math.min(bot+1,C.length-1);
+  s+=`<path d="M${x(0)} ${y(fork)} C ${x(0)} ${y(fork)-ROW/2}, ${x(l)} ${y(fork)-ROW/2}, ${x(l)} ${y(bot)} L ${x(l)} ${y(top)}" fill="none" stroke="${col}" stroke-width="3"/>`;
+  if(n==="archive"){const m=C.findIndex(c=>c.k==="archive"&&c.l===0);s+=`<path d="M${x(l)} ${y(top)} C ${x(l)} ${y(m)+ROW/2}, ${x(0)} ${y(m)+ROW/2}, ${x(0)} ${y(m)}" fill="none" stroke="${col}" stroke-width="3"/>`}
+});
+C.forEach((c,i)=>s+=`<circle cx="${x(c.l)}" cy="${y(i)}" r="${c.tag?7:5}" fill="${c.tag?css('--paper'):css(LANES[c.l][1])}" stroke="${css(LANES[c.l][1])}" stroke-width="3"/>`);
+graph.insertAdjacentHTML('afterbegin',s+'</svg>');
+const show=document.getElementById('show');
+function sel(i){const c=C[i],d=D[c.k];
+  graph.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',+r.dataset.i===i));
+  show.style.setProperty('--c',`var(${d.c})`);
+  const max=Math.max(1,...d.diff.map(r=>r[2]));
+  show.innerHTML=`<pre>commit ${c.h}${c.h}${c.h.slice(0,2)}\nAuthor: Cody Mikol\nDate:   ${c.d}</pre><h2>${c.m}</h2><p>${d.p}</p>${d.diff.length?`<div class="diff">${d.diff.map(([k,v,n])=>`<div><span>${k} <b>${v}</b></span><span class="bar" style="width:${Math.max(4,n/max*100)}%"></span></div>`).join('')}</div>`:''}${d.link?`<p><a href="${d.link}">${d.link.replace('https://','')}</a></p>`:''}`;
+}
+graph.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)sel(+r.dataset.i)});
+graph.addEventListener('keydown',e=>{const r=e.target.closest('.row');if(!r)return;const rows=[...graph.querySelectorAll('.row')],i=+r.dataset.i;
+  const n=e.key==='j'||e.key==='ArrowDown'?i+1:e.key==='k'||e.key==='ArrowUp'?i-1:null;if(n===null||!rows[n])return;e.preventDefault();rows[n].focus();sel(n)});
+sel(C.length-1);
+// fast path
+const tg=document.getElementById('toggle'),plain=document.getElementById('plain');
+plain.innerHTML=Object.values(D).filter(d=>d.t!=="Hello").map(d=>`<h2>${d.t}</h2><p>${d.p}</p>${d.link?`<a href="${d.link}">${d.link.replace('https://','')}</a>`:''}`).join('')+`<h2>Timeline</h2>`+C.map(c=>`<div>${c.h} ${c.d} ${c.m}</div>`).join('');
+tg.onclick=()=>{const on=tg.getAttribute('aria-pressed')!=='true';tg.setAttribute('aria-pressed',on);document.getElementById('fancy').hidden=on;plain.hidden=!on;tg.textContent=on?'Back to the graph':'git log --oneline (plain view)'};
+</script>

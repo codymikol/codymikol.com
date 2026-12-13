@@ -1,0 +1,96 @@
+<title>Concept 4: Tiles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;800&family=Geist+Mono&display=swap">
+<style>
+/* Layout: Cody's own tiling desktop. A status bar with workspaces on top; windows tile master/stack below. Each workspace is a slice of the work. */
+:root{
+  --wall:#D8D3EA; --win:#FFFFFF; --ink:#1E1B2E; --dim:#6E6889; --focus:#FF7A1A; --rule:#BDB5DA; --good:#2E8B57;
+  --sans:"Geist", system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, monospace;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--wall);background-image:radial-gradient(var(--rule) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:var(--sans);font-size:14px;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--wall);padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));font-family:var(--mono);font-size:12px;flex-wrap:wrap}
+.bar .me{font-family:var(--sans);font-weight:800;margin-right:10px;font-size:14px}
+.ws{background:none;border:0;color:var(--wall);font:inherit;padding:3px 8px;cursor:pointer;opacity:.7}
+.ws[aria-current=true]{opacity:1;background:var(--focus);color:var(--ink)}
+.bar .grow{flex:1}
+.bar .plainbtn{background:none;border:1px solid var(--dim);color:var(--wall);font:inherit;padding:3px 8px;cursor:pointer}
+.ws:focus-visible,.bar .plainbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.desk{flex:1;min-height:0;display:grid;gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.desk.n1{grid-template-columns:1fr}
+.desk.n2{grid-template-columns:3fr 2fr}
+.desk.n3{grid-template-columns:3fr 2fr;grid-template-rows:1fr 1fr}.desk.n3 .w:first-child{grid-row:1/3}
+.w{background:var(--win);border:2px solid var(--ink);display:flex;flex-direction:column;min-height:0;min-width:0}
+.w.focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus)}
+.w header{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--dim);border-bottom:1px solid var(--rule);padding:4px 10px}
+.w header button{background:none;border:0;font:inherit;cursor:pointer;color:var(--dim)}
+.w .body{padding:16px 18px;overflow:auto;min-height:0}
+.w h2{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0 0 8px;line-height:1.05}
+.w p{line-height:1.55;max-width:62ch;margin:0 0 12px}
+.w a{color:var(--ink)}
+.big{font-size:clamp(40px,7vw,80px);font-weight:800;letter-spacing:-.04em;line-height:.95;margin:0 0 14px}
+.launch{display:grid;gap:4px;font-family:var(--mono)}
+.launch button{text-align:left;background:none;border:0;border-left:3px solid transparent;font:inherit;padding:6px 8px;cursor:pointer;color:var(--ink)}
+.launch button:hover,.launch button:focus-visible{border-left-color:var(--focus);background:#F3F0FA;outline:none}
+.launch kbd{float:right;color:var(--dim);font-family:inherit}
+.mon{font-family:var(--mono);font-size:12px}
+.mon .row{display:grid;grid-template-columns:120px minmax(0,1fr) 70px;gap:10px;align-items:center;margin:6px 0}
+.mon .track{height:12px;background:#EEEBF6;position:relative}.mon .fill{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.chart{display:flex;align-items:end;gap:3px;height:90px;margin:14px 0 4px}
+.chart span{flex:1;background:var(--focus)}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px}
+.file{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px}
+.file i{width:54px;height:42px;border:2px solid var(--ink);display:block;background:#F3F0FA;position:relative}
+.file i::after{content:"";position:absolute;right:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid var(--win)}
+.plain{max-width:68ch;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));background:var(--win);line-height:1.55}
+.plain h2{margin-top:32px}
+@media (max-width:760px){.desk.n2,.desk.n3{grid-template-columns:1fr;grid-template-rows:none}.desk.n3 .w:first-child{grid-row:auto}.desk{overflow:auto}.w{min-height:auto}}
+</style>
+
+<nav class="bar" aria-label="Workspaces">
+  <span class="me">cody@mikol</span>
+  <span id="wss"></span>
+  <span class="grow"></span>
+  <span id="clock" aria-hidden="true"></span>
+  <button class="plainbtn" id="plainBtn">Plain page</button>
+</nav>
+<main class="desk" id="desk"></main>
+<div class="plain" id="plain" hidden></div>
+
+<script>
+const A={
+ about:{t:"about.txt",b:`<p class="big">Cody Mikol builds developer tools and keeps old ones running.</p><p>Software engineer. This is my desktop: each workspace up top holds part of my work. Press 1 to 5 to switch, or use the launcher.</p>`},
+ launcher:{t:"launcher",b:`<div class="launch">${[["karma","karma-webpack",2],["gitdown","git-down",2],["neotest","neotest-kotlin",3],["multi","multiverse.nvim",3],["nix","nix setup",4],["archive","archive/",5]].map(([k,n,w])=>`<button data-open="${k}">${n}<kbd>${w}</kbd></button>`).join('')}</div>`},
+ karma:{t:"karma-webpack — monitor",b:`<h2>karma-webpack</h2><p>Runs webpack bundles inside Karma test runs. Karma is deprecated; this keeps a lot of CI alive. I led the v5 rewrite, and the repo moved from webpack-contrib to me.</p><div class="mon">${[["downloads/wk","557k",.557],["stars","826",.826],["forks","209",.209],["my commits","40 · #1",1]].map(([k,v,f])=>`<div class="row"><span>${k}</span><span class="track"><span class="fill" style="width:${f*100}%"></span></span><span>${v}</span></div>`).join('')}<div class="chart" aria-label="Illustrative weekly downloads, roughly flat around 550 thousand">${[52,55,54,57,56,53,58,55,57,56,54,59,57,55,56,58,57,56].map(v=>`<span style="height:${v}px"></span>`).join('')}</div><span style="color:var(--dim)">weekly downloads, last 18 weeks (illustrative)</span></div><p><a href="https://github.com/codymikol/karma-webpack">source</a></p>`},
+ gitdown:{t:"git-down",b:`<h2>git-down</h2><p>GitUp, rewritten cross-platform in Kotlin and Compose Desktop. Pre-release; I push to it almost daily. 389 commits, 132 merged PRs. A screenshot of the Map view goes here.</p>`},
+ neotest:{t:"neotest-kotlin",b:`<h2>neotest-kotlin</h2><p>Kotest + Gradle adapter for neotest. v1.0.0, July 2025, on LuaRocks and in neotest's adapter list. Co-maintained.</p>`},
+ multi:{t:"multiverse.nvim",b:`<h2>multiverse.nvim</h2><p>Project and session switcher for Neovim, built around Universes. 346 commits. Demo recording to come.</p>`},
+ nix:{t:"nix — /etc/nixos",b:`<h2>Nix setup</h2><p>kotlin-lsp-flake, a Neovim flake, and the GitHub Action that deploys this site. In the real thing, this window could show how this very desktop got built. Placeholder.</p>`},
+ archive:{t:"archive/ — files",b:`<h2>Archive</h2><p>The 2020 web projects. Green dot: still running.</p><div class="files">${[["Badger",0],["My WiFi Sign",1],["JSON.link",1],["Mind Your Banners",0],["BURN.link",1],["Orderly Menus",0],["JustShipped",1],["LINK (JS13K)",0]].map(([n,a])=>`<div class="file"><i style="--c:${a?'var(--good)':'var(--rule)'}"></i>${n}</div>`).join('')}</div>`},
+};
+const WS={1:["about","launcher"],2:["karma","gitdown"],3:["neotest","multi"],4:["nix"],5:["archive"]};
+const NAMES={1:"home",2:"work",3:"nvim",4:"nix",5:"archive"};
+const home={karma:2,gitdown:2,neotest:3,multi:3,nix:4,archive:5,about:1,launcher:1};
+let cur=1,focus=0;const desk=document.getElementById('desk');
+function render(){
+  document.getElementById('wss').innerHTML=Object.keys(WS).map(n=>`<button class="ws" aria-current="${+n===cur}" data-ws="${n}">${n}:${NAMES[n]}</button>`).join('');
+  const ws=WS[cur];desk.className='desk n'+Math.min(ws.length,3)||'desk';
+  desk.innerHTML=ws.length?ws.map((k,i)=>`<section class="w ${i===focus?'focus':''}" data-i="${i}" aria-label="${A[k].t}"><header><span>${A[k].t}</span><button data-close="${i}" aria-label="Close ${A[k].t}">×</button></header><div class="body">${A[k].b}</div></section>`).join(''):`<p style="padding:20px">Empty workspace. Press 1 for home.</p>`;
+}
+function go(n){cur=n;focus=0;render()}
+function openApp(k){const w=home[k];if(!WS[w].includes(k))WS[w].push(k);cur=w;focus=WS[w].indexOf(k);render();desk.querySelector('.w.focus .body')?.focus?.()}
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('[data-ws]'))go(+t.closest('[data-ws]').dataset.ws);
+  else if(t.closest('[data-open]'))openApp(t.closest('[data-open]').dataset.open);
+  else if(t.closest('[data-close]')){WS[cur].splice(+t.closest('[data-close]').dataset.close,1);focus=0;render()}
+  else if(t.closest('.w')){focus=+t.closest('.w').dataset.i;desk.querySelectorAll('.w').forEach((w,i)=>w.classList.toggle('focus',i===focus))}
+});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(/^[1-5]$/.test(e.key))go(+e.key);
+  if(e.key==='h'||e.key==='l'){const n=WS[cur].length;if(n){focus=(focus+(e.key==='l'?1:n-1))%n;render()}}});
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
+document.getElementById('plainBtn').onclick=()=>{const p=document.getElementById('plain'),on=p.hidden;p.hidden=!on;desk.hidden=on;
+  document.getElementById('plainBtn').textContent=on?'Back to the desktop':'Plain page';
+  if(on)p.innerHTML=['about','karma','gitdown','neotest','multi','nix','archive'].map(k=>A[k].b).join('<hr>')};
+render();
+</script>

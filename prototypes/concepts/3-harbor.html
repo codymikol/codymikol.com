@@ -1,0 +1,114 @@
+<title>Concept 3: Harbor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Rubik:wght@400;600&display=swap">
+<style>
+/* Layout: a small walkable harbor town. Headliners are workshops on the street; the Archive is the boathouse, where retired boats stay moored. Canvas centre, a "skip the walk" index beside it. */
+:root{
+  --sea:#2F6F8F; --grass:#8DB86B; --road:#E7D7A8; --ink:#1F2A2E; --panel:#FDFBF4; --lamp:#F2B134;
+  --pix:"Silkscreen", ui-monospace, monospace; --body:"Rubik", system-ui, sans-serif;
+  color-scheme:light;
+}
+body{background:var(--sea);color:var(--ink);font-family:var(--body);font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;color:var(--panel)}
+h1{font-family:var(--pix);font-size:clamp(26px,5vw,44px);margin:0;font-weight:400}
+header p{margin:0;opacity:.85}
+.stage{position:relative;min-width:0}
+canvas{display:block;width:100%;image-rendering:pixelated;border:4px solid var(--ink);background:var(--grass);cursor:pointer}
+canvas:focus-visible{outline:4px solid var(--lamp)}
+.prompt{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-family:var(--pix);background:var(--ink);color:var(--lamp);border:0;padding:8px 14px;font-size:14px;cursor:pointer}
+.help{color:var(--panel);font-size:13px;margin:8px 0 0;opacity:.85}
+aside{background:var(--panel);border:4px solid var(--ink);padding:14px;align-self:start}
+aside h2{font-family:var(--pix);font-weight:400;font-size:14px;margin:0 0 8px}
+aside button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px dashed #C9C2A8;padding:8px 2px;cursor:pointer;color:var(--ink)}
+aside button:hover,aside button:focus-visible{background:var(--road);outline:none}
+.plainbtn{margin-top:12px;font-weight:600}
+.room{position:fixed;inset:0;background:rgba(31,42,46,.6);display:grid;place-items:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));z-index:5}
+.card{background:var(--panel);border:4px solid var(--ink);max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:24px;box-shadow:8px 8px 0 var(--ink)}
+.card h2{font-family:var(--pix);font-weight:400;font-size:26px;margin:0 0 4px}
+.card .sub{color:#5A6A6E;margin:0 0 16px}
+.card p{line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+.stats div{border:3px solid var(--ink);padding:8px;background:#fff}
+.stats b{display:block;font-family:var(--pix);font-size:22px;font-weight:400}
+.card a{color:var(--ink)}
+.card .close{font-family:var(--pix);background:var(--ink);color:var(--lamp);border:0;padding:8px 14px;cursor:pointer;margin-top:8px}
+.boats{list-style:none;padding:0;display:grid;gap:6px}
+.boats li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #C9C2A8;padding:4px 0}
+.plain{grid-column:1/-1;background:var(--panel);border:4px solid var(--ink);padding:24px;max-width:70ch}
+.plain h2{font-family:var(--pix);font-weight:400;margin-top:28px}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+  <header><h1>Cody's Harbor</h1><p>Software engineer. Walk to a door, or skip the walk.</p></header>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="640" height="384" tabindex="0" aria-label="Harbor town map. Use arrow keys or WASD to walk, Enter at a door. A list of every place is next to the map."></canvas>
+    <button class="prompt" id="prompt" hidden></button>
+    <p class="help">Arrows / WASD to walk · Enter at a door · or tap where to go</p>
+  </div>
+  <aside aria-label="Skip the walk">
+    <h2>Skip the walk</h2>
+    <div id="index"></div>
+    <button class="plainbtn" id="plainBtn">Read everything as a page</button>
+  </aside>
+  <div class="plain" id="plain" hidden></div>
+</div>
+<div class="room" id="room" hidden role="dialog" aria-modal="true" aria-labelledby="roomTitle"><div class="card" id="card"></div></div>
+
+<script>
+const T=32,COLS=20,ROWS=12,cv=document.getElementById('cv'),g=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const B=[
+ {k:"karma",x:1,y:1,w:5,h:3,roof:"#C8553D",name:"karma-webpack",sub:"The busiest shop in town",body:`<p>Runs webpack bundles inside Karma test runs. Karma is deprecated, so this is the job of keeping heavily used legacy infrastructure working. I led the v5 rewrite and the repo moved from webpack-contrib to my account.</p><div class="stats"><div><b>~557k</b>downloads / week</div><div><b>826</b>stars</div><div><b>209</b>forks</div><div><b>40</b>commits, top contributor</div></div><p><a href="https://github.com/codymikol/karma-webpack">Source on GitHub</a></p>`},
+ {k:"gitdown",x:8,y:1,w:4,h:3,roof:"#3E7CB1",name:"git-down",sub:"Under construction, every day",crane:1,body:`<p>A cross-platform rewrite of GitUp in Kotlin and Compose Desktop. Pre-release.</p><div class="stats"><div><b>389</b>commits</div><div><b>132</b>merged PRs</div></div><p>Next up: the Map view.</p>`},
+ {k:"neotest",x:13,y:1,w:3,h:2,roof:"#7A5C99",name:"neotest-kotlin",sub:"Test bench, shared with a friend",body:`<p>Kotest and Gradle adapter for neotest. v1.0.0 (July 2025), on LuaRocks, listed in neotest's adapter table. Co-maintained.</p>`},
+ {k:"multi",x:17,y:1,w:2,h:3,roof:"#2A9D8F",name:"multiverse.nvim",sub:"A tall, narrow tower of Universes",body:`<p>Neovim project and session switcher. 346 commits. Demo recording to come.</p>`},
+ {k:"nix",x:1,y:6,w:3,h:2,roof:"#6B705C",name:"Nix setup",sub:"The power station: builds and deploys the town",body:`<p>kotlin-lsp-flake, a Neovim flake, and the GitHub Action that deploys this site. Placeholder copy.</p>`},
+ {k:"about",x:8,y:6,w:3,h:2,roof:"#E9C46A",name:"Cody's place",sub:"About",body:`<p>I'm Cody Mikol, a software engineer. I build developer tools and keep old ones running. Find me at <a href="https://github.com/codymikol">github.com/codymikol</a>.</p>`},
+ {k:"archive",x:14,y:6,w:4,h:2,roof:"#8D6346",name:"The Boathouse",sub:"Archive: retired, never forgotten",body:`<p>The 2020-era web projects. Some still float.</p><ul class="boats">${[["Badger",0],["My WiFi Sign",1],["JSON.link",1],["Mind Your Banners",0],["BURN.link",1],["Orderly Menus",0],["JustShipped",1],["LINK (JS13K 2018)",0]].map(([n,a])=>`<li><span>${n}</span><span>${a?"afloat":"in dry dock"}</span></li>`).join('')}</ul>`},
+];
+B.forEach(b=>b.door={x:b.x+Math.floor(b.w/2),y:b.y+b.h});
+const P={x:10,y:9};let target=null;
+const inB=(x,y)=>B.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
+const water=(x,y)=>y>=10&&!(x>=15&&x<=16);
+const free=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS&&!inB(x,y)&&!water(x,y);
+function draw(){
+  g.fillStyle=css('--grass');g.fillRect(0,0,640,384);
+  g.fillStyle=css('--road');g.fillRect(0,4*T,640,T);g.fillRect(0,8*T+8,640,T-8);for(const b of B)g.fillRect(b.door.x*T+6,b.door.y*T,T-12,(b.y+b.h<=4?4:9)*T-b.door.y*T);
+  g.fillStyle=css('--sea');g.fillRect(0,10*T,640,2*T);
+  g.fillStyle="#8D6346";g.fillRect(15*T,10*T,2*T,2*T);
+  [[13,10.5,"#C8553D"],[17.6,10.4,"#3E7CB1"],[18.6,11.1,"#F2B134"],[12,11.2,"#FDFBF4"]].forEach(([x,y,c])=>{g.fillStyle=c;g.fillRect(x*T,y*T,T*.9,T*.45);g.fillStyle="#1F2A2E";g.fillRect(x*T+T*.4,y*T-T*.5,3,T*.5)});
+  for(const b of B){
+    g.fillStyle="#F4EBD9";g.fillRect(b.x*T,b.y*T,b.w*T,b.h*T);
+    g.fillStyle=b.roof;g.fillRect(b.x*T-4,b.y*T-6,b.w*T+8,T*.8);
+    g.fillStyle="#1F2A2E";g.fillRect(b.door.x*T+9,(b.y+b.h)*T-20,14,20);
+    g.fillStyle=css('--lamp');for(let i=0;i<b.w;i++)if(i!==b.door.x-b.x)g.fillRect((b.x+i)*T+10,(b.y+b.h)*T-24,12,10);
+    if(b.crane){g.fillStyle="#F2B134";g.fillRect((b.x+b.w)*T-6,b.y*T-26,4,30);g.fillRect((b.x+b.w)*T-30,b.y*T-26,30,4)}
+    g.fillStyle="#1F2A2E";g.font="10px Silkscreen, monospace";g.fillText(b.name,b.x*T,b.y*T-10);
+  }
+  // player
+  g.fillStyle="#1F2A2E";g.fillRect(P.x*T+10,P.y*T+4,12,12);g.fillStyle="#E36414";g.fillRect(P.x*T+8,P.y*T+16,16,12);
+  const at=B.find(b=>b.door.x===P.x&&b.door.y===P.y),pr=document.getElementById('prompt');
+  pr.hidden=!at;if(at){pr.textContent=`Enter ${at.name}`;pr.onclick=()=>enter(at)}
+}
+function step(dx,dy){if(free(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy}draw()}
+cv.addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];
+  if(m){e.preventDefault();target=null;step(...m)}
+  if(e.key==='Enter'||e.key==='e'){const at=B.find(b=>b.door.x===P.x&&b.door.y===P.y);if(at)enter(at)}});
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();let x=Math.floor((e.clientX-r.left)/r.width*COLS),y=Math.floor((e.clientY-r.top)/r.height*ROWS);
+  const b=B.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<=b.y+b.h);if(b){x=b.door.x;y=b.door.y}target={x,y,b};cv.focus()});
+setInterval(()=>{if(!target)return;const dx=Math.sign(target.x-P.x),dy=Math.sign(target.y-P.y);
+  if(!dx&&!dy){const b=target.b;target=null;if(b)enter(b);return}
+  // walk via road row 4/8 to dodge buildings
+  if(dx&&free(P.x+dx,P.y))step(dx,0);else if(dy&&free(P.x,P.y+dy))step(0,dy);else{const road=Math.abs(P.y-4)<Math.abs(P.y-8)?4:8;step(0,Math.sign(road-P.y)||1)}
+},matchMedia('(prefers-reduced-motion:reduce)').matches?20:110);
+const room=document.getElementById('room'),card=document.getElementById('card');let back=null;
+function enter(b){back=document.activeElement;card.innerHTML=`<h2 id="roomTitle">${b.name}</h2><p class="sub">${b.sub}</p>${b.body}<button class="close" id="close">Back outside</button>`;room.hidden=false;document.getElementById('close').focus();document.getElementById('close').onclick=leave}
+function leave(){room.hidden=true;(back||cv).focus()}
+room.addEventListener('click',e=>{if(e.target===room)leave()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!room.hidden)leave()});
+document.getElementById('index').innerHTML=B.map((b,i)=>`<button data-i="${i}">${b.name}</button>`).join('');
+document.getElementById('index').onclick=e=>{const t=e.target.closest('button');if(!t)return;const b=B[+t.dataset.i];P.x=b.door.x;P.y=b.door.y;draw();enter(b)};
+document.getElementById('plainBtn').onclick=()=>{const p=document.getElementById('plain');p.hidden=!p.hidden;p.innerHTML=B.map(b=>`<h2>${b.name}</h2>${b.body}`).join('');if(!p.hidden)p.scrollIntoView()};
+document.fonts.ready.then(draw);draw();
+</script>

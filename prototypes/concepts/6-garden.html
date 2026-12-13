@@ -1,0 +1,149 @@
+<title>Concept: Garden</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;600&display=swap">
+<style>
+/* Layout: a living garden on canvas. Each Headliner is a plant grown from real data; Nix is the root system under all of them; the Archive is a herbarium of pressed specimens. A year slider scrubs 2018 → 2026. */
+:root{
+  --mist:#DCE6E1; --mist2:#EEF2EC; --soil:#2C3A2F; --root:#CDB98C; --ink:#1D2A22; --dim:#5B6B60;
+  --oak:#2F6B3F; --sprout:#7FB547; --duet:#3F8C7A; --vine:#3E7D6B; --bloom:#E9A23B; --violet:#8C5BB8;
+  --display:"Instrument Serif", Georgia, serif; --body:"Figtree", system-ui, sans-serif;
+  color-scheme:light;
+}
+body{background:var(--mist2);color:var(--ink);font-family:var(--body);font-size:16px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:12px;z-index:9;background:var(--ink);color:var(--mist2);padding:8px 12px}
+.head{padding:28px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;align-items:end}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,8vw,104px);line-height:.9;margin:0;letter-spacing:-.01em}
+.head p{max-width:36ch;margin:0;line-height:1.5;color:var(--dim)}
+.garden{position:relative;max-width:1200px;margin:0 auto;overflow-x:clip}
+canvas{display:block;width:100%;height:min(76vh,720px)}
+.tag{position:absolute;transform:translate(-50%,0);font-family:var(--display);font-style:italic;font-size:22px;background:none;border:0;color:var(--mist2);cursor:pointer;padding:4px 8px;white-space:nowrap}
+.tag:hover,.tag:focus-visible{outline:none;text-decoration:underline;text-underline-offset:4px}
+.tag small{display:block;font-family:var(--body);font-style:normal;font-size:12px;opacity:.75}
+.time{display:flex;align-items:center;gap:16px;max-width:1200px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.time output{font-family:var(--display);font-size:40px;line-height:1;font-variant-numeric:tabular-nums;min-width:3ch}
+.time input{flex:1;accent-color:var(--oak)}
+.time span{color:var(--dim);font-size:14px}
+.herb{max-width:1200px;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.herb h2,.plain h2{font-family:var(--display);font-weight:400;font-size:40px;margin:0 0 4px}
+.herb > p{color:var(--dim);margin:0 0 20px}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px}
+.sheet{background:#F8F7F1;border:1px solid #D6D9CF;padding:12px 12px 10px;display:grid;gap:6px;transform:rotate(var(--r));box-shadow:0 2px 0 #D6D9CF}
+.sheet svg{width:100%;height:90px}
+.sheet b{font-family:var(--display);font-weight:400;font-size:20px;line-height:1.1}
+.sheet span{font-size:12px;color:var(--dim)}
+.detail{max-width:1200px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.detail canvas{height:min(70vh,640px);background:linear-gradient(var(--mist),var(--mist2));view-transition-name:plant}
+.detail h2{font-family:var(--display);font-weight:400;font-size:clamp(48px,7vw,88px);line-height:.95;margin:0 0 16px;view-transition-name:title}
+.detail p{line-height:1.6;max-width:52ch}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:24px 0}
+.facts b{display:block;font-family:var(--display);font-weight:400;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.facts span{color:var(--dim);font-size:14px}
+.back{font:inherit;background:var(--ink);color:var(--mist2);border:0;padding:10px 16px;cursor:pointer}
+.detail a{color:var(--ink)}
+.plain{max-width:68ch;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px));line-height:1.6;border-top:1px solid #CBD3CC}
+.plain h3{font-family:var(--display);font-weight:400;font-size:28px;margin:28px 0 4px}
+.plain a{color:var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--bloom);outline-offset:3px}
+@media (max-width:760px){.detail{grid-template-columns:1fr}.tag{font-size:17px}.tag small{display:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+</style>
+
+<a class="skip" href="#plain">Skip to the plain version</a>
+<header class="head"><h1>Cody Mikol's garden</h1><p>I'm a software engineer. These are the things I grow and tend. Each plant is drawn from its real numbers. Pick one to look closer.</p></header>
+<div id="main">
+  <div class="garden" id="garden"><canvas id="cv" aria-label="An illustrated garden: one plant per project, with roots underneath."></canvas><div id="tags"></div></div>
+  <div class="time"><output id="yr" for="year">2026</output><input type="range" id="year" min="2018" max="2026" step="0.01" value="2026" aria-label="Year"><span>Drag to watch it grow</span></div>
+  <section class="herb"><h2>The herbarium</h2><p>The 2020 web projects, pressed and kept. Some still have colour.</p><div class="sheets" id="sheets"></div></section>
+</div>
+<section class="detail" id="detail" hidden></section>
+<section class="plain" id="plain" aria-label="Plain version"></section>
+
+<script>
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const P=[
+ {k:"karma",name:"karma-webpack",note:"an old oak",x:.2,start:2019,dur:2.2,seed:7,depth:8,trunk:.105,decay:.76,spread:.42,fork:.8,width:16,leaf:"--oak",leaves:557,
+  body:`Runs webpack bundles inside Karma test runs. Karma itself is deprecated, so this is a tree that a lot of other things still lean on: I keep it standing. I led the v5 rewrite and the repository was transferred from webpack-contrib to me.`,
+  facts:[["~557k","downloads a week"],["25.9M","in the last year"],["826","stars"],["40","commits, top contributor"]],legend:"One leaf for every 1,000 weekly downloads: 557 leaves.",link:"https://github.com/codymikol/karma-webpack"},
+ {k:"gitdown",name:"git-down",note:"still growing",x:.42,start:2025,dur:1.25,seed:21,depth:7,trunk:.12,decay:.74,spread:.5,fork:.7,width:9,leaf:"--sprout",leaves:132,buds:1,
+  body:`A cross-platform rewrite of GitUp, in Kotlin and Compose Desktop. Pre-release, and I work on it almost every day. The Map view is next.`,
+  facts:[["389","commits"],["132","merged pull requests"]],legend:"One leaf per merged pull request. The buds are the work still in progress."},
+ {k:"neotest",name:"neotest-kotlin",note:"grown with a friend",x:.62,start:2024,dur:1.5,seed:33,depth:6,trunk:.1,decay:.74,spread:.45,fork:.7,width:6,leaf:"--duet",leaves:60,twin:1,bloomAt:2025.55,
+  body:`A Kotest and Gradle adapter for neotest. v1.0.0 shipped in July 2025; it's on LuaRocks and in neotest's official adapter list. Co-maintained.`,
+  facts:[["1.0.0","released July 2025"],["2","maintainers"]],legend:"Two trunks, one plant. It flowered at v1.0."},
+ {k:"multi",name:"multiverse.nvim",note:"a vine of many branches",x:.86,start:2022.5,dur:1.8,seed:48,depth:9,trunk:.05,decay:.86,spread:.6,fork:.55,width:4,leaf:"--vine",leaves:346,flowers:"--violet",
+  body:`A Neovim project and session switcher built around Universes. Every branch is a world you can jump to.`,
+  facts:[["346","commits"]],legend:"One leaf per commit."},
+ {k:"nix",name:"Nix setup",note:"the roots under everything",x:.5,start:2022,dur:3,seed:5,depth:7,trunk:.03,decay:.8,spread:1.1,fork:.8,width:5,leaf:null,leaves:0,roots:1,
+  body:`kotlin-lsp-flake, a Neovim flake, and the GitHub Action that builds and deploys this site. You don't see it, but everything above grows out of it.`,
+  facts:[],legend:"The roots spread under every plant above."},
+];
+const ARCH=[["Badger",0,"#B98B5E"],["My WiFi Sign",1,"#5C9A6B"],["JSON.link",1,"#4E8FA8"],["Mind Your Banners",0,"#A58A6E"],["BURN.link",1,"#D0784A"],["Orderly Menus",0,"#9E8B70"],["JustShipped",1,"#7E9E4A"],["LINK, JS13K 2018",0,"#A47F68"]];
+// build each plant's branch tree once
+function build(p){const r=rng(p.seed),nodes=[];
+  (function br(parent,ang,len,depth,tw){const n={parent,ang,len,depth,tw,kids:[],ph:r()*6};nodes.push(n);
+    if(depth<p.depth){const k=depth===0&&p.twin?2:(r()<p.fork?2:1)+(r()<.12?1:0);
+      for(let i=0;i<k;i++){const a=(k>1?(i-(k-1)/2)*p.spread*1.2:0)+(r()-.5)*p.spread;n.kids.push(br(n,depth===0&&p.twin?(i?.12:-.12):a,len*(p.decay+r()*.12),depth+1,depth===0&&p.twin?i:tw))}}
+    return n})(null,0,1,0,0);
+  const tips=nodes.filter(n=>n.depth>=p.depth-2);
+  p.nodes=nodes;p.lv=Array.from({length:p.leaves},()=>({n:tips[Math.floor(r()*tips.length)],o:r(),a:r()*6.28,s:.7+r()*.6}));
+}
+P.forEach(build);
+function draw(g,p,ox,oy,H,year,t,scale=1){
+  const gr=Math.max(0,Math.min(1,(year-p.start)/p.dur));if(gr<=0)return;
+  const D=p.depth+1,up=p.roots?Math.PI/2:-Math.PI/2,L=p.trunk*H*scale;
+  const pos=new Map();
+  for(const n of p.nodes){
+    const b0=n.depth/D,b1=(n.depth+1)/D,v=Math.max(0,Math.min(1,(gr-b0)/(b1-b0)));
+    const sway=p.roots?0:Math.sin(t/1600+n.ph)*.014*n.depth;
+    const pa=n.parent?pos.get(n.parent):{x:ox+(p.twin&&n.depth===0?0:0),y:oy,a:up};
+    const a=pa.a+n.ang+sway,len=L*n.len,ex=pa.x+Math.cos(a)*len*v,ey=pa.y+Math.sin(a)*len*v;
+    pos.set(n,{x:ex,y:ey,a,v});
+    if(v<=0)continue;
+    g.strokeStyle=p.roots?css('--root'):(p.twin&&n.tw?'#4D6B57':css('--ink'));
+    g.lineWidth=Math.max(.6,p.width*scale*Math.pow(1-n.depth/D,1.4));g.lineCap='round';
+    g.beginPath();g.moveTo(pa.x,pa.y);g.lineTo(ex,ey);g.stroke();
+  }
+  // leaves
+  const lg=Math.max(0,Math.min(1,(gr-.55)/.25));
+  const dormant=p.k==="multi"&&year>2024.3?.55:1;
+  if(lg>0&&p.leaf){g.fillStyle=css(p.leaf);
+    for(const l of p.lv){const q=pos.get(l.n);if(!q||q.v<1)continue;const s=5*scale*l.s*lg;
+      g.globalAlpha=.85*dormant;g.beginPath();g.ellipse(q.x+Math.cos(l.a)*l.o*10*scale,q.y+Math.sin(l.a)*l.o*10*scale,s,s*.45,l.a+Math.sin(t/1200+l.o*6)*.2,0,6.28);g.fill()}
+    g.globalAlpha=1}
+  if(p.buds&&gr<1||p.buds&&year>=2026){g.fillStyle=css('--bloom');for(const n of p.nodes){if(n.kids.length)continue;const q=pos.get(n);if(q&&q.v>0){g.beginPath();g.arc(q.x,q.y,2.6*scale,0,6.28);g.fill()}}}
+  if((p.bloomAt&&year>=p.bloomAt)||(p.flowers&&lg>0)){g.fillStyle=css(p.flowers||'--bloom');for(const n of p.nodes){if(n.kids.length||n.ph>2.2)continue;const q=pos.get(n);if(!q||q.v<1)continue;for(let i=0;i<5;i++){g.beginPath();g.arc(q.x+Math.cos(i*1.256)*3*scale,q.y+Math.sin(i*1.256)*3*scale,2.4*scale,0,6.28);g.fill()}}}
+}
+const cv=document.getElementById('cv'),g=cv.getContext('2d'),yr=document.getElementById('year'),out=document.getElementById('yr'),tags=document.getElementById('tags');
+let W,H,GROUND,year=2018;
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);GROUND=H*.74;
+  tags.innerHTML=P.map((p,i)=>`<button class="tag" style="left:${p.x*100}%;top:${p.roots?GROUND+H*.13:GROUND+8+(W<760?(i%2)*30:0)}px" data-i="${i}" ${p.roots?'':''}>${p.name}<small>${p.note}</small></button>`).join('')}
+function frame(t){
+  const sky=g.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,css('--mist'));sky.addColorStop(1,css('--mist2'));
+  g.fillStyle=sky;g.fillRect(0,0,W,GROUND);g.fillStyle=css('--soil');g.fillRect(0,GROUND,W,H-GROUND);
+  const sc=Math.min(1.2,Math.max(.55,W/1100));
+  draw(g,P[4],W*.5,GROUND+2,H,year,t,sc);
+  for(const p of P.slice(0,4))draw(g,p,W*p.x,GROUND,H,year,t,sc);
+  requestAnimationFrame(frame)}
+yr.addEventListener('input',()=>{year=+yr.value;out.textContent=Math.floor(year)});
+addEventListener('resize',size);size();requestAnimationFrame(frame);
+// one orchestrated moment: grow from 2018 on load
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const t0=performance.now();(function tick(n){const k=Math.min(1,(n-t0)/5200);year=2018+8*(1-Math.pow(1-k,2));yr.value=year;out.textContent=Math.floor(year);if(k<1)requestAnimationFrame(tick)})(t0)}else{year=2026}
+// herbarium
+document.getElementById('sheets').innerHTML=ARCH.map(([n,alive,c],i)=>{const r=rng(i+90),pc=5+Math.floor(r()*3),petals=Array.from({length:pc},(_,j)=>{const an=j/pc*6.28;return`<ellipse cx="${50+Math.cos(an)*14}" cy="${34+Math.sin(an)*14}" rx="11" ry="6" transform="rotate(${an*57.3} ${50+Math.cos(an)*14} ${34+Math.sin(an)*14})" fill="${alive?c:'#C9BCA6'}" opacity=".85"/>`}).join('');
+  return `<div class="sheet" style="--r:${(r()-.5)*3}deg"><svg viewBox="0 0 100 90" aria-hidden="true"><path d="M50 40 Q${46+r()*8} 65 ${44+r()*12} 88" stroke="${alive?'#4D6B57':'#A89C86'}" stroke-width="2" fill="none"/>${petals}<circle cx="50" cy="34" r="5" fill="${alive?'#E9A23B':'#B7A88E'}"/></svg><b>${n}</b><span>${alive?'still running':'no longer running'}</span></div>`}).join('');
+// detail view with a view transition
+const main=document.getElementById('main'),det=document.getElementById('detail');
+function swap(fn){document.startViewTransition?document.startViewTransition(fn):fn()}
+tags.addEventListener('click',e=>{const b=e.target.closest('.tag');if(!b)return;const p=P[+b.dataset.i];
+  b.style.viewTransitionName='title';
+  swap(()=>{b.style.viewTransitionName='';main.hidden=true;det.hidden=false;
+    det.innerHTML=`<canvas id="big" aria-label="${p.name}, drawn large"></canvas><div><h2>${p.name}</h2><p>${p.body}</p>${p.facts.length?`<div class="facts">${p.facts.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`:''}<p><em>${p.legend}</em></p>${p.link?`<p><a href="${p.link}">Source on GitHub</a></p>`:''}<button class="back" id="back">Back to the garden</button></div>`;
+    const c=document.getElementById('big'),bg=c.getContext('2d');const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;bg.setTransform(d,0,0,d,0,0);
+    (function loop(t){if(det.hidden)return;bg.clearRect(0,0,r.width,r.height);draw(bg,p,r.width/2,p.roots?r.height*.08:r.height*.96,r.height,2026,t,p.roots?1.4:1.9*Math.min(1,r.width/560));requestAnimationFrame(loop)})(0);
+    document.getElementById('back').onclick=()=>swap(()=>{det.hidden=true;main.hidden=false;b.focus()});
+    document.getElementById('back').focus();scrollTo(0,0)});
+});
+// plain version (Fast path)
+document.getElementById('plain').innerHTML=`<h2>The plain version</h2><p>Everything in the garden, as text.</p>`+P.map(p=>`<h3>${p.name}</h3><p>${p.body}</p>${p.facts.length?`<p>${p.facts.map(([v,l])=>`${v} ${l}`).join('. ')}.</p>`:''}${p.link?`<p><a href="${p.link}">Source</a></p>`:''}`).join('')+`<h3>Archive</h3><p>${ARCH.map(([n,a])=>`${n} (${a?'running':'retired'})`).join(', ')}.</p><p><a href="https://github.com/codymikol">github.com/codymikol</a></p>`;
+</script>

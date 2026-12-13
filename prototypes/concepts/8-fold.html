@@ -1,0 +1,105 @@
+<title>Concept: Fold</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one risograph-printed sheet, folded like a road map. Scrolling unfolds it panel by panel in 3D (CSS scroll-driven animation drives one registered property, --p; every fold angle is calc() off it). When it's fully open, the sheet lies flat: that flat sheet is the Fast path. */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+:root{
+  --stock:#F2F0EB; --pink:#FF48B0; --blue:#0078BF; --ink:#1E2A5A; --back:#E7E3DA; --table:#C9D3DC;
+  --display:"Anybody", "Arial Narrow", sans-serif; --body:"Atkinson Hyperlegible", system-ui, sans-serif;
+  --W:min(560px,calc(100vw - 32px)); --H:min(62vh,500px); --N:6;
+  color-scheme:light;
+}
+body{background:var(--table);color:var(--ink);font-family:var(--body);font-size:16px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:12px;z-index:9;background:var(--ink);color:#fff;padding:8px 12px}
+.story{height:720vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;perspective:1700px;perspective-origin:50% 35%}
+.hint{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom,0px));text-align:center;font-family:var(--display);font-stretch:130%;font-weight:800;font-size:14px;color:var(--ink);opacity:calc(1 - var(--p)*8)}
+.sheet{position:absolute;left:50%;top:0;width:var(--W);transform-style:preserve-3d;
+  transform:translateX(-50%) translateY(calc((100vh - var(--H)) / 2 - var(--p) * var(--N) * var(--H) * .92)) rotateX(calc(24deg * (1 - var(--p)))) rotateZ(calc(-4deg * (1 - var(--p))))}
+.panel{position:relative;width:var(--W);height:var(--H);transform-style:preserve-3d;--u:clamp(0, var(--p) * var(--N) - var(--i) + 1, 1)}
+.panel .panel{position:absolute;left:0;top:100%;transform-origin:50% 0;opacity:clamp(0, var(--u) * 60, 1);transform:rotateX(calc((1 - var(--u)) * var(--dir) * 176deg))}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--stock);overflow:hidden;padding:clamp(18px,4vw,32px);box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(30,42,90,.10),transparent 18%,transparent 82%,rgba(30,42,90,.06))}
+.back{transform:rotateX(180deg);background:var(--back);background-image:radial-gradient(color-mix(in srgb,var(--blue) 35%,transparent) 1.2px,transparent 1.6px);background-size:9px 9px}
+.riso{position:relative;font-family:var(--display);font-weight:900;line-height:.86;margin:0;color:var(--pink);font-stretch:calc(60% + var(--u) * 60%);overflow-wrap:anywhere;letter-spacing:-.01em}
+.riso::after{content:attr(data-t);position:absolute;inset:0;color:var(--blue);mix-blend-mode:multiply;transform:translate(3px,2px);opacity:.9}
+.k{font-family:var(--display);font-stretch:125%;font-weight:700;font-size:13px;color:var(--blue);display:flex;justify-content:space-between;gap:12px}
+.face p{margin:0;line-height:1.5;max-width:44ch;font-size:15px}
+.cover .riso{font-size:clamp(54px,13vw,112px)}
+.big{font-family:var(--display);font-weight:900;font-size:clamp(64px,17vw,148px);line-height:.8;color:var(--blue);mix-blend-mode:multiply;font-stretch:calc(150% - var(--u) * 75%);font-variant-numeric:tabular-nums}
+.dots{position:absolute;right:-30px;top:-30px;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(var(--pink) calc(var(--u) * 3.4px),transparent calc(var(--u) * 3.4px + .6px)) 0 0/10px 10px;mix-blend-mode:multiply;opacity:.9}
+.mid .riso{font-size:clamp(40px,9.5vw,78px)}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:14px}
+.list s{opacity:.6}
+.flat{background:var(--stock);max-width:880px;margin:0 auto;padding:56px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px))}
+.flat h2{font-family:var(--display);font-weight:900;font-stretch:120%;font-size:clamp(36px,6vw,64px);color:var(--pink);margin:0 0 8px;line-height:.9}
+.flat h3{font-family:var(--display);font-weight:800;font-stretch:110%;font-size:26px;color:var(--blue);margin:32px 0 4px}
+.flat p{line-height:1.6;max-width:62ch}
+.flat a{color:var(--ink)}
+.cols{columns:2 300px;column-gap:40px}
+.cols section{break-inside:avoid}
+a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.story{display:none}}
+</style>
+
+<a class="skip" href="#flat">Skip to the flat sheet</a>
+<section class="story" id="story" aria-hidden="true">
+  <div class="stage" id="stage">
+    <div class="sheet">
+      <div class="panel cover" style="--i:0;--u:1">
+        <div class="face"><div class="k"><span>Sheet 1 of 1</span><span>Printed 2026</span></div><h1 class="riso" data-t="Cody Mikol">Cody Mikol</h1><p>Software engineer. This sheet holds everything I'm working on. Keep scrolling to unfold it.</p></div>
+        <div class="face back"></div>
+        <div class="panel" style="--i:1;--dir:-1">
+          <div class="face"><div class="k"><span>karma-webpack</span><span>Fold 1</span></div><div class="dots"></div><div class="big">557k</div><p>Weekly downloads of karma-webpack, which runs webpack bundles in Karma test runs. Karma is deprecated, and a lot of CI still leans on this. I led the v5 rewrite; the repo was transferred to me. 826 stars, top contributor.</p></div>
+          <div class="face back"></div>
+          <div class="panel" style="--i:2;--dir:-1">
+            <div class="face mid"><div class="k"><span>Fold 2</span><span>389 commits · 132 PRs</span></div><h2 class="riso" data-t="git-down">git-down</h2><p>GitUp, rewritten cross-platform in Kotlin and Compose Desktop. Pre-release; worked on almost every day. The Map view is next.</p></div>
+            <div class="face back"></div>
+            <div class="panel" style="--i:3;--dir:-1">
+              <div class="face mid"><div class="k"><span>Fold 3</span><span>v1.0.0, July 2025</span></div><h2 class="riso" data-t="neotest-kotlin" style="font-size:clamp(34px,8vw,66px)">neotest-kotlin</h2><p>A Kotest and Gradle adapter for neotest. On LuaRocks and in neotest's adapter list. Co-maintained.</p></div>
+              <div class="face back"></div>
+              <div class="panel" style="--i:4;--dir:-1">
+                <div class="face mid"><div class="k"><span>Fold 4</span><span>346 commits</span></div><h2 class="riso" data-t="multiverse" >multiverse</h2><p>multiverse.nvim: a Neovim project and session switcher built around Universes.</p></div>
+                <div class="face back"></div>
+                <div class="panel" style="--i:5;--dir:-1">
+                  <div class="face mid"><div class="k"><span>Fold 5</span><span>flakes</span></div><h2 class="riso" data-t="Nix">Nix</h2><p>kotlin-lsp-flake, a Neovim flake, and the GitHub Action that prints and delivers this sheet.</p></div>
+                  <div class="face back"></div>
+                  <div class="panel" style="--i:6;--dir:-1">
+                    <div class="face"><div class="k"><span>Fold 6</span><span>Archive</span></div><h2 class="riso" data-t="Archive" style="font-size:clamp(40px,9vw,76px)">Archive</h2><div class="list"><span>My WiFi Sign</span><span>JustShipped</span><span>JSON.link</span><span>BURN.link</span><s>Badger</s><s>Mind Your Banners</s><s>Orderly Menus</s><s>LINK, JS13K 2018</s></div><p>The 2020 web projects. Struck through: no longer running.</p></div>
+                    <div class="face back"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Scroll to unfold</div>
+  </div>
+</section>
+<article class="flat" id="flat">
+  <h2>Cody Mikol</h2><p>Software engineer. The same sheet, laid flat.</p>
+  <div class="cols">
+    <section><h3>karma-webpack</h3><p>Runs webpack bundles inside Karma test runs. ~557k downloads a week, 25.9M in the last year, 826 stars. I'm the top contributor, led the v5 rewrite, and the repository was transferred from webpack-contrib to me. <a href="https://github.com/codymikol/karma-webpack">Source</a></p></section>
+    <section><h3>git-down</h3><p>A cross-platform rewrite of GitUp in Kotlin and Compose Desktop. 389 commits, 132 merged PRs, pre-release.</p></section>
+    <section><h3>neotest-kotlin</h3><p>Kotest + Gradle adapter for neotest. v1.0.0 (July 2025), on LuaRocks. Co-maintained.</p></section>
+    <section><h3>multiverse.nvim</h3><p>Project and session switcher for Neovim, built around Universes. 346 commits.</p></section>
+    <section><h3>Nix setup</h3><p>kotlin-lsp-flake, a Neovim flake, and the deploy action for this site.</p></section>
+    <section><h3>Archive</h3><p>Running: My WiFi Sign, JustShipped, JSON.link, BURN.link. Retired: Badger, Mind Your Banners, Orderly Menus, LINK (JS13K 2018).</p></section>
+  </div>
+  <p><a href="https://github.com/codymikol">github.com/codymikol</a></p>
+</article>
+<style>
+@keyframes unfold{from{--p:0}to{--p:1}}
+@supports (animation-timeline: view()){
+  .story{view-timeline:--story block}
+  .stage{animation:unfold linear both;animation-timeline:--story;animation-range:contain 0% contain 100%}
+}
+</style>
+<script>
+// Fallback for browsers without scroll-driven animations: drive --p from JS.
+if(!CSS.supports('animation-timeline','view()')){const st=document.getElementById('story'),sg=document.getElementById('stage');
+  const f=()=>{const r=st.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)));sg.style.setProperty('--p',p)};addEventListener('scroll',f,{passive:true});f()}
+</script>

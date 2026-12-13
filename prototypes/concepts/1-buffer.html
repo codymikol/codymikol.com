@@ -1,0 +1,133 @@
+<title>Concept 1: Buffer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
+<style>
+/* Layout: an editor that is also the site. Tree left, buffer centre, statusline + cmdline bottom. Light "cobalt on fog" scheme, single look by choice. */
+:root{
+  --fog:#E9EDF1; --pane:#F5F7F9; --ink:#1B2430; --dim:#6A7684; --cobalt:#2547B8; --plum:#8E2F68; --moss:#3F6B3A; --sel:#D4DDF2;
+  --mono:"Martian Mono", ui-monospace, Menlo, monospace; --prose:"Newsreader", Georgia, serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--fog);color:var(--ink);font-family:var(--mono);font-size:13px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:9;background:var(--cobalt);color:#fff;padding:8px 12px}
+.ed{display:grid;grid-template-columns:230px 1fr;grid-template-rows:32px 1fr 26px 26px;height:100%;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+.tabs{grid-column:1/-1;display:flex;gap:2px;align-items:end;padding-left:max(16px,env(safe-area-inset-left,0px));overflow-x:auto}
+.tab{background:transparent;border:0;font:inherit;color:var(--dim);padding:6px 14px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--pane);color:var(--ink);border-top:2px solid var(--cobalt)}
+.tree{background:var(--fog);padding:12px 8px 12px max(16px,env(safe-area-inset-left,0px));overflow:auto;border-right:1px solid var(--sel)}
+.tree h2{font-size:11px;font-weight:400;color:var(--dim);margin:14px 6px 6px}
+.tree button{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;color:var(--ink);padding:4px 6px;cursor:pointer}
+.tree button:hover,.tree button:focus-visible,.tree button.cur{background:var(--sel);outline:none}
+.tree .dead{color:var(--dim);text-decoration:line-through}
+.buf{background:var(--pane);overflow:auto;display:grid;grid-template-columns:44px minmax(0,1fr)}
+.gut{color:#A9B3BF;text-align:right;padding:20px 10px 0 0;line-height:28px;font-size:11px;user-select:none;white-space:pre}
+.doc{padding:20px 24px 60px 8px;max-width:68ch;font-family:var(--prose);font-size:18px;line-height:28px}
+.doc h1{font-family:var(--mono);font-weight:600;font-size:22px;line-height:28px;margin:0 0 28px;color:var(--cobalt)}
+.doc h1::before{content:"# ";color:var(--dim)}
+.doc h3{font-family:var(--mono);font-size:14px;margin:28px 0 0;color:var(--plum)}
+.doc h3::before{content:"## ";color:var(--dim)}
+.doc p{margin:0 0 28px}
+.doc a{color:var(--cobalt)}
+.doc code{font-family:var(--mono);font-size:13px;background:var(--sel);padding:1px 4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--sel);margin:0 0 28px;font-family:var(--mono)}
+.stats div{background:var(--pane);padding:10px}
+.stats b{display:block;font-size:22px;font-weight:600;color:var(--cobalt);font-variant-numeric:tabular-nums}
+.stats span{font-size:11px;color:var(--dim)}
+.spark{font-family:var(--mono);color:var(--moss);font-size:16px;letter-spacing:1px;margin:-14px 0 28px}
+.status{grid-column:1/-1;display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--fog);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 0;font-size:11px}
+.mode{background:var(--cobalt);color:#fff;padding:0 12px;height:100%;display:flex;align-items:center;font-weight:600}
+.status .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status button{background:none;border:1px solid #5d6876;color:var(--fog);font:inherit;padding:2px 8px;cursor:pointer}
+.cmd{grid-column:1/-1;display:flex;align-items:center;padding:0 16px;color:var(--dim);font-size:12px}
+.cmd input{flex:1;background:none;border:0;font:inherit;color:var(--ink);outline:none}
+.palette{position:fixed;left:50%;top:18%;transform:translateX(-50%);width:min(520px,calc(100% - 32px));background:var(--pane);border:1px solid var(--cobalt);box-shadow:0 18px 40px rgba(27,36,48,.25)}
+.palette input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--sel);padding:12px;font:inherit;background:none;color:var(--ink);outline:none}
+.palette ul{list-style:none;margin:0;padding:4px 0;max-height:300px;overflow:auto}
+.palette li{padding:6px 12px;cursor:pointer}.palette li.on{background:var(--sel)}
+/* Fast path */
+.plain{max-width:68ch;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));font-family:var(--prose);font-size:18px;line-height:1.55;background:var(--pane);min-height:100%}
+.plain h1,.plain h2{font-family:var(--mono);color:var(--cobalt)} .plain h2{font-size:16px;margin-top:40px}
+.plain button{font:inherit;font-family:var(--mono);font-size:12px}
+@media (max-width:720px){
+  .ed{grid-template-columns:1fr;grid-template-rows:32px auto 1fr 26px 26px}
+  .tree{border-right:0;border-bottom:1px solid var(--sel);max-height:150px}
+  .gut{display:none}.buf{grid-template-columns:1fr}.doc{padding:20px 16px 60px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<a class="skip" href="#" id="skipLink">Skip to the plain page</a>
+<div class="ed" id="ed">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <nav class="tree" id="tree" aria-label="Files"></nav>
+  <main class="buf" id="buf"><div class="gut" id="gut" aria-hidden="true"></div><article class="doc" id="doc"></article></main>
+  <div class="status"><span class="mode" id="mode">NORMAL</span><span class="grow" id="path"></span><span>j/k move · enter open · : commands</span><button id="plainBtn">Plain page</button></div>
+  <label class="cmd"><span aria-hidden="true">:</span><input id="cmdline" placeholder="type a command, e.g. :e karma-webpack  or  :plain" aria-label="Command line"></label>
+</div>
+<div class="palette" id="pal" hidden><input id="palIn" aria-label="Open file" placeholder="Open file…"><ul id="palList"></ul></div>
+<div class="plain" id="plain" hidden></div>
+
+<script>
+const F = {
+ "README.md":{t:"Cody Mikol",b:`<p>I'm a software engineer. I maintain <a href="#" data-open="karma-webpack.md">karma-webpack</a>, I'm rebuilding GitUp as <a href="#" data-open="git-down.md">git-down</a>, and I write Neovim plugins for the languages I use at work.</p><h3>Headliners</h3><p>Five things I'm proud of right now. Open them from the tree, or press <code>:</code> and type a name.</p><h3>Archive</h3><p>The 2020 web projects. Some still run. None are finished. They stay here anyway.</p><h3>Elsewhere</h3><p><a href="https://github.com/codymikol">github.com/codymikol</a></p>`},
+ "karma-webpack.md":{t:"karma-webpack",b:`<p>Runs webpack bundles inside Karma test runs. Karma itself is deprecated, which makes this the quiet job of keeping critical legacy infrastructure working for the people who still depend on it.</p><div class="stats"><div><b>~557k</b><span>npm downloads / week</span></div><div><b>25.9M</b><span>downloads, last 12 months</span></div><div><b>826</b><span>stars</span></div><div><b>40</b><span>commits, top contributor</span></div></div><div class="spark" aria-label="Weekly downloads trend, roughly flat">▅▆▆▅▆▇▆▆▅▆▆▇▆▅▆▆</div><h3>What I did</h3><p>Led the v5 rewrite. The repository moved from <code>webpack-contrib</code> to my account, and I triage and release it.</p><h3>Links</h3><p><a href="https://github.com/codymikol/karma-webpack">Source</a> · <a href="https://www.npmjs.com/package/karma-webpack">npm</a></p>`},
+ "git-down.md":{t:"git-down",b:`<p>A cross-platform rewrite of GitUp in Kotlin and Compose Desktop. Pre-release, pushed to daily.</p><div class="stats"><div><b>389</b><span>commits</span></div><div><b>132</b><span>merged PRs</span></div></div><h3>Next</h3><p>The Map view: the whole repository graph, editable in place.</p>`},
+ "neotest-kotlin.md":{t:"neotest-kotlin",b:`<p>A Kotest and Gradle adapter for neotest. v1.0.0 shipped July 2025, published on LuaRocks, listed in neotest's adapter table. Co-maintained.</p>`},
+ "multiverse.nvim.md":{t:"multiverse.nvim",b:`<p>A Neovim project and session switcher built around "Universes". 346 commits. Demo recording to come.</p>`},
+ "nix.md":{t:"Nix setup",b:`<p>kotlin-lsp-flake, a Neovim flake, and the GitHub Action that deploys this site. <em>(Placeholder: this one needs its story told.)</em></p>`},
+};
+const ARCH=[["badger","Badger",0],["my-wifi-sign","My WiFi Sign",1],["json-link","JSON.link",1],["mind-your-banners","Mind Your Banners",0],["burn-link","BURN.link",1],["orderly","Orderly Menus",0],["just-shipped","JustShipped",1],["link","LINK (JS13K 2018)",0]];
+ARCH.forEach(([k,n,a])=>F[`archive/${k}.md`]={t:n,dead:!a,b:`<p>${a?"Still running.":"No longer running."} Placeholder blurb: what it was, who used it, what I learned.</p>`});
+const tree=document.getElementById('tree'),tabs=document.getElementById('tabs'),doc=document.getElementById('doc'),gut=document.getElementById('gut');
+let open=["README.md"],cur="README.md";
+function renderTree(){
+  const g=(h,keys)=>`<h2>${h}</h2>`+keys.map(k=>`<button data-k="${k}" class="${k===cur?'cur':''} ${F[k].dead?'dead':''}">${k.replace('archive/','')}</button>`).join('');
+  tree.innerHTML=g("~/",["README.md"])+g("headliners/",["karma-webpack.md","git-down.md","neotest-kotlin.md","multiverse.nvim.md","nix.md"])+g("archive/",Object.keys(F).filter(k=>k.startsWith('archive/')));
+}
+function renderTabs(){tabs.innerHTML=open.map(k=>`<button role="tab" class="tab" aria-selected="${k===cur}" data-k="${k}">${k.split('/').pop()}</button>`).join('')}
+function show(k){
+  if(!F[k])return; cur=k; if(!open.includes(k))open.push(k);
+  doc.innerHTML=`<h1>${F[k].t}</h1>`+F[k].b;
+  requestAnimationFrame(()=>{const n=Math.ceil(doc.scrollHeight/28);gut.textContent=Array.from({length:n},(_, i)=>i+1).join('\n')});
+  document.getElementById('path').textContent='~/codymikol.com/'+(k.includes('/')||k==='README.md'?k:'headliners/'+k);
+  renderTree();renderTabs();
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-k],[data-open]');if(!t)return;e.preventDefault();show(t.dataset.k||t.dataset.open)});
+// keyboard
+const keys=()=>[...tree.querySelectorAll('button')];
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const ks=keys(),i=ks.findIndex(b=>b.dataset.k===cur);
+  if(e.key==='j'){show(ks[Math.min(i+1,ks.length-1)].dataset.k);e.preventDefault()}
+  if(e.key==='k'){show(ks[Math.max(i-1,0)].dataset.k);e.preventDefault()}
+  if(e.key===':'){e.preventDefault();document.getElementById('cmdline').focus()}
+  if(e.key==='/'||(e.key==='p'&&(e.ctrlKey||e.metaKey))){e.preventDefault();openPal()}
+});
+const cmd=document.getElementById('cmdline'),mode=document.getElementById('mode');
+cmd.addEventListener('focus',()=>mode.textContent='COMMAND');cmd.addEventListener('blur',()=>mode.textContent='NORMAL');
+cmd.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){cmd.value='';cmd.blur()}
+  if(e.key!=='Enter')return; const v=cmd.value.trim().replace(/^:/,'');cmd.value='';cmd.blur();
+  if(v==='plain'||v==='q')return plain(true);
+  const name=v.replace(/^e\s+/,''); const hit=Object.keys(F).find(k=>k.toLowerCase().includes(name.toLowerCase()));
+  if(hit)show(hit); else document.getElementById('path').textContent=`E32: No file matching "${name}"`;
+});
+// palette
+const pal=document.getElementById('pal'),palIn=document.getElementById('palIn'),palList=document.getElementById('palList');let pi=0;
+function openPal(){pal.hidden=false;palIn.value='';pi=0;fill();palIn.focus()}
+function matches(){return Object.keys(F).filter(k=>k.toLowerCase().includes(palIn.value.toLowerCase()))}
+function fill(){palList.innerHTML=matches().map((k,i)=>`<li data-k="${k}" class="${i===pi?'on':''}">${k}</li>`).join('')}
+palIn.addEventListener('input',()=>{pi=0;fill()});
+palIn.addEventListener('keydown',e=>{const m=matches();if(e.key==='ArrowDown'){pi=Math.min(pi+1,m.length-1);fill()}if(e.key==='ArrowUp'){pi=Math.max(pi-1,0);fill()}if(e.key==='Enter'&&m[pi]){show(m[pi]);pal.hidden=true}if(e.key==='Escape')pal.hidden=true});
+palList.addEventListener('click',()=>pal.hidden=true);
+// fast path
+function plain(on){
+  document.getElementById('ed').hidden=on; const p=document.getElementById('plain'); p.hidden=!on;
+  if(on){p.innerHTML=`<p><button id="back">Back to the editor</button></p>`+Object.entries(F).map(([k,v])=>`${k==='README.md'?'':`<h2>${v.t}</h2>`}${k==='README.md'?`<h1>${v.t}</h1>`:''}${v.b}`).join('');p.querySelectorAll('[data-open]').forEach(a=>a.removeAttribute('data-open'));document.getElementById('back').onclick=()=>plain(false);p.querySelector('h1').setAttribute('tabindex','-1');p.querySelector('h1').focus()}
+}
+document.getElementById('plainBtn').onclick=()=>plain(true);
+document.getElementById('skipLink').onclick=e=>{e.preventDefault();plain(true)};
+if(matchMedia('(max-width:480px)').matches){/* phones could default to plain; kept off so the Concept is visible */}
+show("README.md");
+</script>

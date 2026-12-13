@@ -1,0 +1,147 @@
+<title>Concept: Prism</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;600&display=swap">
+<style>
+/* Layout: a dark room with one beam of light. Each Headliner is a piece of glass; you aim the beam, it refracts and splits into a spectrum (real Snell's-law ray tracing with dispersion, drawn additively on canvas). Retired projects are frosted shards that swallow light. "Turn on the lights" is the Fast path. */
+:root{
+  --room:#0A0C14; --glow:#EDEAF5; --dim:#8E8AA6; --glass:#9FB4FF; --paper:#F7F6F2; --ink:#16151F;
+  --display:"Instrument Serif", Georgia, serif; --body:"Hanken Grotesk", system-ui, sans-serif;
+  --spectrum:linear-gradient(90deg,#8B5CFF,#3C7BFF,#1FD1C1,#7BE04A,#FFE14A,#FF9A3C,#FF4A5A);
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--glow);font-family:var(--body);font-size:16px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:12px;z-index:9;background:var(--glow);color:var(--room);padding:8px 12px}
+.room{position:relative;height:min(100vh,860px);min-height:520px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.title{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:24px;pointer-events:none;max-width:min(520px,80vw)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,7vw,92px);line-height:.92;margin:0}
+.title p{color:var(--dim);margin:10px 0 0;line-height:1.5;max-width:40ch}
+.lights{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:24px;font:inherit;background:none;border:1px solid var(--dim);color:var(--glow);padding:8px 14px;cursor:pointer;border-radius:999px}
+.glass{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;border:0;background:none;cursor:pointer;color:transparent}
+.glass:focus-visible{outline:2px dashed var(--glow);outline-offset:4px}
+.read{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:28px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;max-width:calc(100% - 32px)}
+.read .name{font-family:var(--display);font-style:italic;font-size:clamp(36px,6vw,72px);line-height:1;background:var(--spectrum);-webkit-background-clip:text;background-clip:text;color:transparent;view-transition-name:lit}
+.read button{font:inherit;font-weight:600;background:var(--glow);color:var(--room);border:0;padding:8px 14px;cursor:pointer;border-radius:999px}
+.read .tip{color:var(--dim);font-size:14px;flex-basis:100%}
+dialog{border:0;padding:0;max-width:min(620px,calc(100vw - 32px));background:var(--room);color:var(--glow);box-shadow:0 0 0 1px #2A2840,0 30px 80px #000}
+dialog::backdrop{background:rgba(5,6,10,.7);backdrop-filter:blur(6px)}
+dialog .in{padding:32px}
+dialog .bar{height:6px;background:var(--spectrum)}
+dialog h2{font-family:var(--display);font-style:italic;font-weight:400;font-size:clamp(44px,8vw,72px);line-height:.95;margin:0 0 14px;view-transition-name:lit}
+dialog p{line-height:1.6;color:#CFCBE0}
+dialog dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}
+dialog dt{font-family:var(--display);font-size:42px;line-height:1}
+dialog dd{margin:0;color:var(--dim);font-size:14px}
+dialog a{color:var(--glow)}
+dialog button{font:inherit;background:none;border:1px solid var(--dim);color:var(--glow);padding:8px 14px;cursor:pointer;border-radius:999px;margin-top:8px}
+dialog ul{padding-left:18px;line-height:1.8}
+button:focus-visible,a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+/* Fast path: lights on */
+.lit-room .room{display:none}
+.plain{display:none;background:var(--paper);color:var(--ink);min-height:100vh}
+.lit-room .plain{display:block}
+.lit-room{background:var(--paper)}
+.plain .in{max-width:68ch;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));line-height:1.6}
+.plain h1{color:var(--ink)}
+.plain h2{font-family:var(--display);font-weight:400;font-size:32px;margin:32px 0 4px}
+.plain a{color:var(--ink)}
+.plain button{font:inherit;border:1px solid var(--ink);background:none;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--ink)}
+</style>
+
+<a class="skip" href="#" id="skip">Turn on the lights (plain version)</a>
+<section class="room" id="room">
+  <canvas id="cv" aria-label="A dark room. A beam of light from the left passes through glass shapes, one per project, and splits into colour."></canvas>
+  <div class="title"><h1>Cody Mikol</h1><p>Software engineer. Move your pointer, drag, or use the arrow keys to aim the light. Each piece of glass is something I made.</p></div>
+  <button class="lights" id="lights">Turn on the lights</button>
+  <div id="hits"></div>
+  <div class="read" aria-live="polite"><span class="name" id="litName">karma-webpack</span><button id="open">Read about it</button><span class="tip" id="litTip"></span></div>
+</section>
+<section class="plain" id="plain"><div class="in" id="plainIn"></div></section>
+<dialog id="dlg"><div class="bar"></div><div class="in" id="dlgIn"></div></dialog>
+
+<script>
+const G=[
+ {k:"karma",name:"karma-webpack",x:.44,y:.56,r:.17,sides:3,rot:-Math.PI/2,tip:"The biggest glass in the room: ~557k downloads a week.",
+  body:"Runs webpack bundles inside Karma test runs. Karma is deprecated, and a lot of CI still depends on this, so I keep it working. I led the v5 rewrite and the repository was transferred from webpack-contrib to me.",facts:[["~557k","downloads a week"],["25.9M","in the last year"],["826","stars"],["40","commits, top contributor"]],link:"https://github.com/codymikol/karma-webpack"},
+ {k:"gitdown",name:"git-down",x:.7,y:.27,r:.085,sides:3,rot:Math.PI/2,tip:"Still being cut and polished, almost daily.",body:"A cross-platform rewrite of GitUp in Kotlin and Compose Desktop. Pre-release. The Map view is next.",facts:[["389","commits"],["132","merged PRs"]]},
+ {k:"neotest",name:"neotest-kotlin",x:.69,y:.74,r:.06,sides:3,rot:-Math.PI/2,pair:1,tip:"Two prisms, ground together: co-maintained.",body:"A Kotest and Gradle adapter for neotest. v1.0.0 in July 2025, on LuaRocks, in neotest's adapter list. Co-maintained.",facts:[["1.0.0","July 2025"]]},
+ {k:"multi",name:"multiverse.nvim",x:.87,y:.5,r:.07,sides:6,rot:0,tip:"Many faces, many universes.",body:"A Neovim project and session switcher built around Universes.",facts:[["346","commits"]]},
+ {k:"nix",name:"Nix setup",x:.22,y:.28,r:.055,sides:4,rot:Math.PI/4,tip:"A clean glass block: light comes out exactly as it went in.",body:"kotlin-lsp-flake, a Neovim flake, and the GitHub Action that deploys this site.",facts:[]},
+];
+const ARCH=[["Badger",0],["My WiFi Sign",1],["JSON.link",1],["Mind Your Banners",0],["BURN.link",1],["Orderly Menus",0],["JustShipped",1],["LINK, JS13K 2018",0]];
+// spectrum: 14 wavelengths, each channel normalised so they sum back to white
+const LAM=Array.from({length:14},(_,i)=>400+i*300/13);
+function w2rgb(l){let r=0,g=0,b=0;if(l<440){r=-(l-440)/40;b=1}else if(l<490){g=(l-440)/50;b=1}else if(l<510){g=1;b=-(l-510)/20}else if(l<580){r=(l-510)/70;g=1}else if(l<645){r=1;g=-(l-645)/65}else r=1;
+  const f=l<420?.3+.7*(l-400)/20:l>680?.3+.7*(700-l)/20:1;return[r*f,g*f,b*f]}
+const RGB=LAM.map(w2rgb),SUM=[0,1,2].map(c=>RGB.reduce((s,v)=>s+v[c],0));
+const COL=RGB.map(v=>`rgb(${v.map((x,c)=>Math.round(255*x/SUM[c]*1.25)).join(',')})`);
+const ior=l=>1.45+.026/((l/1000)**2);
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let W,H,polys=[],aim=-.2,src;
+function layout(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  const m=Math.min(W,H)*(W<700?1.15:1);src={x:W*.03,y:H*.62};polys=[];
+  const mk=(cx,cy,rad,sides,rot,gi,absorb)=>polys.push({gi,absorb,pts:Array.from({length:sides},(_,i)=>({x:cx+Math.cos(rot+i*2*Math.PI/sides)*rad,y:cy+Math.sin(rot+i*2*Math.PI/sides)*rad}))});
+  G.forEach((o,i)=>{const cx=W*o.x,cy=H*o.y,rad=m*o.r;o.px=cx;o.py=cy;if(o.pair){mk(cx-rad*.55,cy,rad,3,-Math.PI/2,i);mk(cx+rad*.55,cy,rad,3,Math.PI/2,i)}else mk(cx,cy,rad,o.sides,o.rot,i)});
+  let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  ARCH.forEach(([n,alive],i)=>{const cx=W*(.08+i*.115),cy=H*(.92+rnd()*.04),rad=m*(.018+rnd()*.012);mk(cx,cy,rad,3,rnd()*6,-1-i,!alive)});
+  document.getElementById('hits').innerHTML=G.map((o,i)=>`<button class="glass" style="left:${o.px}px;top:${o.py}px" data-i="${i}" aria-label="Aim the light at ${o.name}">${o.name}</button>`).join('');
+}
+const cross=(ax,ay,bx,by)=>ax*by-ay*bx;
+function trace(ox,oy,dx,dy,l,lit){const pts=[[ox,oy]];let inside=-1,first=true;
+  for(let bounce=0;bounce<14;bounce++){let best=1e9,hp=null,ha=null,hb=null;
+    for(let pi=0;pi<polys.length;pi++){const P=polys[pi].pts;for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length],ex=b.x-a.x,ey=b.y-a.y,den=cross(dx,dy,ex,ey);if(Math.abs(den)<1e-9)continue;
+      const t=cross(a.x-ox,a.y-oy,ex,ey)/den,s=cross(a.x-ox,a.y-oy,dx,dy)/den;if(t>1e-3&&s>=0&&s<=1&&t<best){best=t;hp=pi;ha=a;hb=b}}}
+    if(hp===null){const ts=[dx>0?(W-ox)/dx:dx<0?-ox/dx:1e9,dy>0?(H-oy)/dy:dy<0?-oy/dy:1e9];const t=Math.min(...ts);pts.push([ox+dx*t,oy+dy*t]);break}
+    const px=ox+dx*best,py=oy+dy*best;pts.push([px,py]);const poly=polys[hp];
+    if(poly.absorb){lit.absorbed.add(hp);break}
+    let nx=-(hb.y-ha.y),ny=hb.x-ha.x;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;if(nx*dx+ny*dy>0){nx=-nx;ny=-ny}
+    const entering=inside!==hp,n1=entering?1:ior(l),n2=entering?ior(l):1,eta=n1/n2,ci=-(nx*dx+ny*dy),k=1-eta*eta*(1-ci*ci);
+    if(entering&&poly.gi>=0&&first){lit.count[poly.gi]=(lit.count[poly.gi]||0)+1;first=false}if(entering&&poly.gi>=0)lit.hot.add(poly.gi);
+    if(k<0){dx=dx+2*ci*nx;dy=dy+2*ci*ny}else{const f=eta*ci-Math.sqrt(k);dx=eta*dx+f*nx;dy=eta*dy+f*ny;inside=entering?hp:-1}
+    const dl=Math.hypot(dx,dy);dx/=dl;dy/=dl;ox=px+dx*.01;oy=py+dy*.01}
+  return pts}
+let current=0;const nameEl=document.getElementById('litName'),tipEl=document.getElementById('litTip');
+function frame(t){
+  g.globalCompositeOperation='source-over';g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--room');g.fillRect(0,0,W,H);
+  const lit={count:{},hot:new Set(),absorbed:new Set()};g.globalCompositeOperation='lighter';
+  const dx=Math.cos(aim),dy=Math.sin(aim),px=-dy,py=dx;
+  for(let i=0;i<LAM.length;i++){for(const off of [-3,0,3]){const pts=trace(src.x+px*off,src.y+py*off,dx,dy,LAM[i],lit);
+    g.strokeStyle=COL[i];g.globalAlpha=.07;g.lineWidth=9;g.beginPath();pts.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+    g.globalAlpha=.55;g.lineWidth=1.2;g.stroke()}}
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  // glass
+  for(let pi=0;pi<polys.length;pi++){const p=polys[pi],P=p.pts;g.beginPath();P.forEach((q,j)=>j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();
+    const hot=p.gi>=0&&lit.hot.has(p.gi);g.fillStyle=p.absorb?(lit.absorbed.has(pi)?'rgba(255,190,120,.35)':'rgba(140,140,170,.12)'):hot?'rgba(170,190,255,.10)':'rgba(159,180,255,.05)';g.fill();
+    g.strokeStyle=p.absorb?'rgba(160,160,190,.35)':hot?'rgba(220,228,255,.9)':'rgba(159,180,255,.4)';g.lineWidth=1;g.stroke()}
+  // lamp
+  g.fillStyle='#EDEAF5';g.beginPath();g.arc(src.x,src.y,6,0,6.28);g.fill();
+  // which glass is the light on?
+  let best=-1,bc=0;for(const k in lit.count)if(lit.count[k]>bc){bc=lit.count[k];best=+k}
+  if(best>=0&&best!==current){current=best;nameEl.textContent=G[best].name;tipEl.textContent=G[best].tip}
+  requestAnimationFrame(frame)}
+// aiming
+const aimAt=(x,y)=>{aim=Math.atan2(y-src.y,x-src.x)};
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();aimAt(e.clientX-r.left,e.clientY-r.top)});
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();aimAt(e.clientX-r.left,e.clientY-r.top)});
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowLeft'){aim-=.01;e.preventDefault()}if(e.key==='ArrowDown'||e.key==='ArrowRight'){aim+=.01;e.preventDefault()}});
+document.getElementById('hits').addEventListener('focusin',e=>{const b=e.target.closest('.glass');if(b){const o=G[+b.dataset.i];aimAt(o.px,o.py)}});
+document.getElementById('hits').addEventListener('click',e=>{const b=e.target.closest('.glass');if(b){current=+b.dataset.i;openDlg()}});
+// detail
+const dlg=document.getElementById('dlg'),dlgIn=document.getElementById('dlgIn');
+function openDlg(){const o=G[current];const fill=()=>{dlgIn.innerHTML=`<h2>${o.name}</h2><p>${o.body}</p>${o.facts.length?`<dl>${o.facts.map(([v,l])=>`<div><dt>${v}</dt><dd>${l}</dd></div>`).join('')}</dl>`:''}${o.link?`<p><a href="${o.link}">Source on GitHub</a></p>`:''}<p style="color:var(--dim)">${o.tip}</p><button id="close">Back to the dark</button>`;dlg.showModal();document.getElementById('close').onclick=()=>dlg.close()};
+  document.startViewTransition?document.startViewTransition(fill):fill()}
+document.getElementById('open').onclick=openDlg;
+// archive: the shards on the floor
+document.querySelector('.read').insertAdjacentHTML('beforeend','<button id="shards" style="background:none;color:var(--glow);border:1px solid var(--dim)">The shards on the floor</button>');
+document.getElementById('shards').onclick=()=>{dlgIn.innerHTML=`<h2>Archive</h2><p>The 2020 web projects. Clear shards still pass light: those projects still run. Frosted ones swallow it.</p><ul>${ARCH.map(([n,a])=>`<li>${n}: ${a?'still running':'retired'}</li>`).join('')}</ul><button id="close">Back to the dark</button>`;dlg.showModal();document.getElementById('close').onclick=()=>dlg.close()};
+// Fast path
+const plainIn=document.getElementById('plainIn');
+plainIn.innerHTML=`<p><button id="dark">Back to the dark room</button></p><h1>Cody Mikol</h1><p>Software engineer. Everything from the dark room, with the lights on.</p>`+G.map(o=>`<h2>${o.name}</h2><p>${o.body}${o.facts.length?' '+o.facts.map(([v,l])=>`${v} ${l}`).join('; ')+'.':''}</p>${o.link?`<p><a href="${o.link}">Source</a></p>`:''}`).join('')+`<h2>Archive</h2><p>The shards on the floor: ${ARCH.map(([n,a])=>`${n} (${a?'still running':'retired'})`).join(', ')}.</p><p><a href="https://github.com/codymikol">github.com/codymikol</a></p>`;
+const lights=on=>{const f=()=>{document.body.classList.toggle('lit-room',on);if(on)document.getElementById('dark').focus();else document.getElementById('lights').focus()};document.startViewTransition?document.startViewTransition(f):f()};
+document.getElementById('lights').onclick=()=>lights(true);document.getElementById('skip').onclick=e=>{e.preventDefault();lights(true)};
+plainIn.addEventListener('click',e=>{if(e.target.id==='dark')lights(false)});
+addEventListener('resize',layout);layout();
+// one orchestrated moment: the beam sweeps in and settles on karma-webpack
+const target=()=>Math.atan2(G[0].py-src.y,G[0].px-src.x);
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)aim=target();else{const t0=performance.now();(function sweep(n){const k=Math.min(1,(n-t0)/2600),e=1-Math.pow(1-k,3);aim=-.55+(target()+.55)*e+Math.sin(k*Math.PI)*.18;if(k<1)requestAnimationFrame(sweep)})(t0)}
+requestAnimationFrame(frame);
+</script>
